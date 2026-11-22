@@ -4,11 +4,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.example.projetoestoque.ConfigSenha.JwtService;
 import com.example.projetoestoque.DTOVenda.LoginDTO;
+import com.example.projetoestoque.DTOVenda.LoginResponseDTO;
 import com.example.projetoestoque.Enum.TipoUsuarioEnum;
 import com.example.projetoestoque.Models.User;
 import com.example.projetoestoque.Repository.UserRepository;
-
 
 import jakarta.transaction.Transactional;
 
@@ -20,6 +21,9 @@ public class UserService {
     
     @Autowired 
     private PasswordEncoder passwordEncoder;
+
+    @Autowired 
+    private JwtService jwtService;
 
 
     //return: uam dica legal é a gente fazer o return antes do create. Pq quando formos fazer o cerate, podemos usar o return para validar se o usuario exeiste ou nao.
@@ -102,7 +106,7 @@ public class UserService {
     } 
 
     //Login acessar.
-    public User loginUser(LoginDTO dto){
+    public  LoginResponseDTO loginUser(LoginDTO dto){
         if(dto == null){
             throw new RuntimeException("Os dados nao foram eviandos. Envie os dados corretamente.");
         }
@@ -122,7 +126,13 @@ public class UserService {
            throw new RuntimeException("Senha incorreta!"); 
         }
 
-        return newUser; //se nao cair no erro, aqui retornamos um user.
+        String token =  this.jwtService.gerarToken(newUser); //se nao cair no erro, aqui retornamos um user.
         
+        return new LoginResponseDTO(
+            token,
+            newUser.getId(),
+            newUser.getTipoUsuario(),
+            newUser.getUserName());
+
     }
 }
