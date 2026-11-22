@@ -57,6 +57,7 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
   const [mensagem, setMensagem] = useState<Mensagem | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [acessoNegado, setAcessoNegado] = useState(false);
 
   const userId = localStorage.getItem("userId");
 
@@ -92,6 +93,21 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
   }
 
   useEffect(() => {
+    const usuarioSalvo = localStorage.getItem("usuarioLogado");
+    let tipoUsuario = "";
+
+    try {
+      const usuario = usuarioSalvo ? JSON.parse(usuarioSalvo) : null;
+      tipoUsuario = String(usuario?.tipoUsuario || "").toUpperCase();
+    } catch {
+      tipoUsuario = "";
+    }
+
+    if (tipoUsuario && tipoUsuario !== "ADMIN") {
+      setAcessoNegado(true);
+      return;
+    }
+
     if (userId) carregarProdutos();
   }, [userId]);
 
@@ -308,6 +324,80 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
   );
 
   if (!userId) return null;
+
+  if (acessoNegado) {
+    return (
+      <div style={styles.page}>
+        <aside style={styles.sidebar}>
+          <div>
+            <div style={styles.brand}>
+              <div style={styles.logoIcon}>📦</div>
+              <div>
+                <strong style={styles.brandTitle}>Sistema de Estoque</strong>
+                <span style={styles.brandSubtitle}>Gestão comercial</span>
+              </div>
+            </div>
+
+            <nav style={styles.navigation}>
+              <button type="button" onClick={() => handleNavegar("dashboard")} style={styles.navButton}>
+                <span>▦</span> Dashboard
+              </button>
+              <button type="button" onClick={() => handleNavegar("produtos")} style={styles.navButton}>
+                <span>📦</span> Produtos
+              </button>
+              <button type="button" onClick={() => handleNavegar("vendas")} style={styles.navButton}>
+                <span>🛒</span> Caixa / Vendas
+              </button>
+              <button type="button" onClick={() => handleNavegar("movimentacoes")} style={styles.navButton}>
+                <span>↕</span> Movimentações
+              </button>
+            </nav>
+          </div>
+
+          <div style={styles.sidebarUser}>
+            <div style={styles.avatar}>U</div>
+            <div>
+              <strong style={styles.sidebarUserName}>Usuário conectado</strong>
+              <span style={styles.sidebarUserType}>ID {userId}</span>
+            </div>
+          </div>
+        </aside>
+
+        <div style={styles.mainArea}>
+          <header style={styles.header}>
+            <div style={styles.headerSpacer} />
+            <button type="button" onClick={handleLogout} style={styles.logoutButton}>Sair</button>
+          </header>
+
+          <main style={styles.content}>
+            <div style={styles.pageHeading}>
+              <div>
+                <span style={styles.eyebrow}>CONTROLE DE ACESSO</span>
+                <h1 style={styles.title}>Acesso restrito</h1>
+                <p style={styles.subtitle}>Esta área faz parte do controle administrativo do sistema.</p>
+              </div>
+            </div>
+
+            <section style={styles.accessCard}>
+              <div style={styles.accessIcon}>🔒</div>
+              <div style={styles.accessContent}>
+                <span style={styles.accessEyebrow}>PERMISSÃO NECESSÁRIA</span>
+                <h2 style={styles.accessTitle}>Você não tem permissão para acessar esta tela</h2>
+                <p style={styles.accessText}>
+                  O cadastro e o gerenciamento de produtos estão disponíveis somente para usuários com perfil de administrador.
+                </p>
+                <div style={styles.accessActions}>
+                  <button type="button" style={styles.accessPrimaryButton} onClick={() => handleNavegar("vendas")}>
+                    Ir para o caixa
+                  </button>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={styles.page}>
@@ -1324,6 +1414,83 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: "11px",
     fontWeight: "700",
     cursor: "pointer",
+  },
+
+  accessCard: {
+    display: "flex",
+    alignItems: "center",
+    gap: "28px",
+    maxWidth: "820px",
+    margin: "42px auto 0",
+    padding: "42px",
+    border: "1px solid #dbe5f3",
+    borderRadius: "20px",
+    background: "linear-gradient(135deg, #ffffff 0%, #f8fbff 100%)",
+    boxShadow: "0 18px 45px rgba(15,23,42,0.08)",
+    boxSizing: "border-box",
+  },
+
+  accessIcon: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "92px",
+    height: "92px",
+    flexShrink: 0,
+    borderRadius: "24px",
+    background: "linear-gradient(135deg, #dbeafe, #eff6ff)",
+    color: "#2563eb",
+    fontSize: "40px",
+    boxShadow: "inset 0 0 0 1px #bfdbfe",
+  },
+
+  accessContent: {
+    maxWidth: "590px",
+  },
+
+  accessEyebrow: {
+    color: "#2563eb",
+    fontSize: "10px",
+    fontWeight: "800",
+    letterSpacing: "1.4px",
+  },
+
+  accessTitle: {
+    margin: "9px 0 10px",
+    color: "#0f172a",
+    fontSize: "25px",
+    lineHeight: 1.2,
+    letterSpacing: "-0.5px",
+  },
+
+  accessText: {
+    margin: 0,
+    color: "#64748b",
+    fontSize: "14px",
+    lineHeight: 1.6,
+  },
+
+  accessActions: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "10px",
+    marginTop: "24px",
+  },
+
+  accessPrimaryButton: {
+    padding: "11px 17px",
+    border: "none",
+    borderRadius: "9px",
+    backgroundColor: "#2563eb",
+    color: "#ffffff",
+    fontSize: "13px",
+    fontWeight: "700",
+    cursor: "pointer",
+    boxShadow: "0 8px 18px rgba(37,99,235,0.22)",
+  },
+
+  headerSpacer: {
+    flex: 1,
   },
 
   emptyState: {
