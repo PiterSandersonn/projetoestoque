@@ -218,7 +218,6 @@ public class VendaService {
             throw new RuntimeException("A senha do cancelamento esta incorreta.");
         }
 
-        
 
         if(vendaExistente.getItens() == null || vendaExistente.getItens().isEmpty()){
             throw new RuntimeException("nao tem nenhum item na lista da venda que voce passou." );

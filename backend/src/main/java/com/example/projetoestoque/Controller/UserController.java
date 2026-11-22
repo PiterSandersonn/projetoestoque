@@ -17,6 +17,8 @@ import com.example.projetoestoque.DTOVenda.LoginDTO;
 import com.example.projetoestoque.Models.User;
 import com.example.projetoestoque.Services.UserService;
 import com.example.projetoestoque.UserDTO.UserDTOseguro;
+import com.example.projetoestoque.DTOVenda.LoginResponseDTO;
+
 import jakarta.validation.Valid;
 
 
@@ -74,7 +76,7 @@ public class UserController {
     @PostMapping("/loginUser")
     public ResponseEntity<?> loginUser(@Valid @RequestBody LoginDTO dto){
         try{
-            User newUser = this.userService.loginUser(dto);
+            LoginResponseDTO newUser = this.userService.loginUser(dto);
             return ResponseEntity.ok().body(newUser);
         } catch(RuntimeException e){
             return ResponseEntity.badRequest().body(e.getMessage());

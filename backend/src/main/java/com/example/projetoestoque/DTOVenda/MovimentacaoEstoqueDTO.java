@@ -6,7 +6,6 @@ import com.example.projetoestoque.Models.Produto;
 
 public class MovimentacaoEstoqueDTO {
     private List<Produto> produtos;
-    private Long userId;
 
     public MovimentacaoEstoqueDTO() {}
 
@@ -19,12 +18,5 @@ public class MovimentacaoEstoqueDTO {
         this.produtos = produtos;
     }
 
-    public Long getUserId() {
-        return this.userId;
-    }
-
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
 
 }

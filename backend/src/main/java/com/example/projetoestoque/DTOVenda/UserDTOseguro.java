@@ -8,6 +8,7 @@ public class UserDTOseguro {
     @NotBlank(message = "Senha nao pode ser vazia!")
     @Size(min= 8, max = 100, message = "Senha precisa ter entre 8 e 100 caracteries.")
     private String password;
+    
 
 
     public String getPassword() {
