@@ -46,9 +46,9 @@ public class Venda {
     private StatusEnum statusPagamento;
 
     // Esse usuario aqui eu vou settar na hora da venda, ja validando antes no service se o usuario existe.
-    @Column (name = "userId",  nullable = false)
+    @Column (name = "funcionarioId",  nullable = false)
     @NotNull(message = "Id do usuario nao pode ser nulo.")
-    private Long userId;
+    private Long funcionarioId;
     
     // Vamos colocar a data da venda tambem, acho que isso pode nos ajudar no controle.
     @Column(name = "DataDaVenda", nullable= false)
@@ -62,6 +62,10 @@ public class Venda {
     @ManyToOne
     @JoinColumn(name = "caixa_id", nullable = false)
     private Caixa caixa;
+
+    @ManyToOne 
+    @JoinColumn(name = "funcionario_id", nullable = false)
+    private Funcionario funcionario;
 
 
     public Venda(){
@@ -82,12 +86,12 @@ public class Venda {
     }
 
 
-    public Long getuserId() {
-        return this.userId;
+    public Long getFuncionarioId() {
+        return this.funcionarioId;
     }
 
-    public void setuserId(Long userId) {
-        this.userId = userId;
+    public void setFuncionarioId(Long funcionarioId) {
+        this.funcionarioId = funcionarioId;
     }
 
     public FormaPagamentoEnum getPagamento() {

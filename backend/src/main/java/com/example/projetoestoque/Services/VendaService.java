@@ -71,16 +71,16 @@ public class VendaService {
             throw new RuntimeException("A venda precisa conter pelo menos um item.");
         } 
 
-        Long userId = dados.getUserId();
-        User usuario = this.userService.findBy(userId);
+        Long funcionarioId = dados.getUserId();
+        User funcionario = this.userService.findBy(funcionarioId);
 
         Venda venda = new Venda();
-        Caixa caixa = this.caixaRepository.findByUserIdIdAndStatus(usuario.getId(), StatusCaixa.ABERTO).orElseThrow(()-> new RuntimeException("Esse usuario nao possui caixa aberto."));
+        Caixa caixa = this.caixaRepository.findByUserIdIdAndStatus(funcionario.getId(), StatusCaixa.ABERTO).orElseThrow(()-> new RuntimeException("Esse usuario nao possui caixa aberto."));
         venda.setCaixa(caixa);
         venda.setId(null);
         venda.setPagamento(dados.getPagamento());
         venda.setStatusPagamento(StatusEnum.PAGO);
-        venda.setuserId(usuario.getId());
+        venda.setFuncionarioId(funcionario.getId());
 
         BigDecimal total = BigDecimal.ZERO;
        
@@ -106,7 +106,7 @@ public class VendaService {
             Produto produto = this.produtoRepository.findById(item.getProdutoId()).orElseThrow(()-> new RuntimeException("Esse id que vc passou nao corresponde a nenhum produto cadastrado."));
             
             
-            if(produto.getUser() == null|| produto.getUser().getId() == null|| !produto.getUser().getId().equals(userId)){
+            if(produto.getUser() == null|| produto.getUser().getId() == null|| !produto.getUser().getId().equals(funcionario.getId())){
                 throw new RuntimeException("Esse produto nao pertence ao usuario informado.");
             }
             if(produto.getQuantidade() == null){
@@ -147,7 +147,7 @@ public class VendaService {
             movimentacao.setDataHora(LocalDateTime.now());
             movimentacao.setEstoqueAnterior(estoqueAnterior);
             movimentacao.setEstoquePosterior(estoquePosterior);
-            movimentacao.setUsuario(usuario);            
+            movimentacao.setUsuario(funcionario);            
             movimentacao.setProduto(produto);
             movimentacao.setQuantidade(item.getQuantidade());
             movimentacao.setMovimentacao(TipoMovimentacao.SAIDA_VENDA);
@@ -163,11 +163,11 @@ public class VendaService {
             itemVenda1.setVenda(venda);
             itensVenda.add(itemVenda1);
             
-            
         }
-
+        
         venda.setItens(itensVenda);
-        venda.setTotal(total.setScale(2, RoundingMode.HALF_UP));
+
+        venda.setTotal(this.arredondarNumero(total));
 
         return this.vendasRepository.save(venda);
     }
@@ -189,13 +189,13 @@ public class VendaService {
             throw new RuntimeException("Id de venda nao pode ser nula.");   
         }
 
-        Long userId = dados.getUserId(); // aqui 'e apenas o usuario que foi informado pelo front.
-        User usuario = this.userService.findBy(userId);//Aqui estamos validando esse usuario no banco.
+        Long funcionarioId = dados.getUserId(); // aqui 'e apenas o usuario que foi informado pelo front.
+        User funcionario = this.userService.findBy(funcionarioId);//Aqui estamos validando esse usuario no banco.
 
 
         Venda vendaExistente = vendasRepository.findById(dados.getVendaId()).orElseThrow(()-> new RuntimeException("Essa venda nao foi encontrada no banco de dados."));
 
-        if(usuario.getTipoUsuario() != TipoUsuarioEnum.ADMIN){
+        if(funcionario.getTipoUsuario() != TipoUsuarioEnum.ADMIN){
             throw new RuntimeException("Somente usuarios autorizados podem cancelar vendas.");
         }
         // Aqui vamos comecar a validacao da venda.
@@ -214,7 +214,7 @@ public class VendaService {
             throw new RuntimeException("Senha do cancelamento nao foi informada.");
         }
 
-        if(!dados.getSenhaCancelamento().equals(usuario.getPassword())){
+        if(!dados.getSenhaCancelamento().equals(funcionario.getPassword())){
             throw new RuntimeException("A senha do cancelamento esta incorreta.");
         }
 
@@ -253,7 +253,7 @@ public class VendaService {
             movimentacao.setEstoqueAnterior(estoqueAnterior);
             movimentacao.setEstoquePosterior(estoquePosterior);
             movimentacao.setProduto(produto);
-            movimentacao.setUsuario(usuario);
+            movimentacao.setUsuario(funcionario);
             movimentacao.setMovimentacao(TipoMovimentacao.CANCELAMENTO);
             movimentacao.setQuantidade(item.getQuantidade());
             this.movimentacaoRepository.save(movimentacao);
@@ -264,6 +264,16 @@ public class VendaService {
         return this.vendasRepository.save(vendaExistente);
 
     
+    }
+
+    public BigDecimal arredondarNumero(BigDecimal valor){
+
+        if(valor == null){
+            throw new IllegalArgumentException("Valor nao pode ser nulo.");
+        }
+
+        return valor.multiply(BigDecimal.valueOf(20)).setScale(0, RoundingMode.HALF_UP).divide(BigDecimal.valueOf(20), 2, RoundingMode.UNNECESSARY);
+
     }
 
 }

@@ -53,19 +53,21 @@ public class User {
 
 
     public User(){
-        this.tipoUsuario = TipoUsuarioEnum.FUNCIONARIO;
+        this.tipoUsuario = TipoUsuarioEnum.ADMIN;
     }
 
     @OneToMany(mappedBy="user")// Vai ser meio que, um para muitos, mapeado por "user".
     private List<Produto> produtos = new ArrayList<>();// entao quando criamos um user, sabemos que ele tera uma lista de produtos.
 
+    @OneToMany(mappedBy ="user")
+    private List<Funcionario> funcionarios = new ArrayList<>();
 
     public User(Long id, String userName,String name, String password, TipoUsuarioEnum tipoUsuario){
         this.id = id;
         this.password = password; 
         this.user_name = userName;
         this.name = name;
-        this.tipoUsuario = TipoUsuarioEnum.FUNCIONARIO;
+        this.tipoUsuario = TipoUsuarioEnum.ADMIN;
     }
 
 
@@ -108,6 +110,7 @@ public class User {
     public void setName(String name) {
         this.name = name;
     }
+
 
     @Override
     public boolean equals(Object o) {
