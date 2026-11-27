@@ -2,6 +2,9 @@ package com.example.projetoestoque.Controller;
 
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 
@@ -35,10 +38,10 @@ public class FuncionarioController {
     
     } 
     //return
-    @GetMapping("/buscarFuncionario/{funcionarioId}")
-    public ResponseEntity<?> buscarFuncionario(@RequestHeader("Authorization")String token, @PathVariable("funcionarioId") Long funcionarioId){
+    @GetMapping("/buscarFuncionario/{nomeFuncionario}")
+    public ResponseEntity<?> buscarFuncionario(@RequestHeader("Authorization")String token, @PathVariable("nomeFuncionario") String nomeFuncionario){
         try {
-            DTOFuncionario funcionario = this.funcionarioService.findById(token, funcionarioId);
+            DTOFuncionario funcionario = this.funcionarioService.findByName(token, nomeFuncionario);
             return ResponseEntity.ok().body(funcionario);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro ao buscar funcionario: "+e.getMessage());
@@ -67,6 +70,16 @@ public class FuncionarioController {
 
     }
 
+    @GetMapping("/buscarFuncionarios")
+    public ResponseEntity<?> buscarFuncionarios(@RequestHeader("Authorization") String authorization){
+        try {
+            List<Funcionario> listaFuncionarios = this.funcionarioService.todosFuncionarios(authorization);
+            return ResponseEntity.ok(listaFuncionarios);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Ocorre um erro: "+e.getMessage());
+        }
+
+    }
 
     
     

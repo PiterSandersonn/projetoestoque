@@ -1,7 +1,5 @@
 package com.example.projetoestoque.Models;
 
-import java.util.ArrayList;
-
 import com.example.projetoestoque.Enum.TipoUsuarioEnum;
 
 import jakarta.persistence.Column;
@@ -9,11 +7,14 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.*;
+
 
 @Entity 
 @Table(name = "funcionario")
@@ -41,6 +42,10 @@ public class Funcionario {
 
     @Column(name = "nome", nullable = false)
     private String nome;
+
+    @ManyToOne
+    @JoinColumn(name = "usuario", nullable = false)
+    private User usuario;
 
     @OneToMany(mappedBy = "funcionario")
     private List<Venda> vendas = new ArrayList<>();
@@ -112,6 +117,15 @@ public class Funcionario {
 
     public void setNome(String nome) {
         this.nome = nome;
+    }
+
+    public void setUsuario(User usuario) {
+        this.usuario = usuario;
+    }
+
+
+    public User getUsuario() {
+        return usuario;
     }
 
 }
