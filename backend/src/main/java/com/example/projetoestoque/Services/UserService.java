@@ -65,7 +65,7 @@ public class UserService {
 
         usuario.setId(null);
 
-        usuario.setTipoUsuario(TipoUsuarioEnum.FUNCIONARIO);
+        usuario.setTipoUsuario(TipoUsuarioEnum.ADMIN);
 
         String senhainformada = usuario.getPassword();
         usuario.setPassword(passwordEncoder.encode(senhainformada));

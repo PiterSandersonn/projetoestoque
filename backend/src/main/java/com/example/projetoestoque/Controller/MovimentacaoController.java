@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.projetoestoque.ConfigSenha.JwtService;
@@ -59,10 +60,10 @@ public class MovimentacaoController {
     
     //saida de produtos
     @PostMapping("/saidaProdutos")
-    public ResponseEntity<?> saidaProdutos(@RequestHeader("Authorization") String authorization, @RequestBody MovimentacaoEstoqueDTO dto) {
+    public ResponseEntity<?> saidaProdutos(@RequestHeader("Authorization") String authorization,@RequestParam(value = "funcionarioId",required = false) Long funcionarioId, @RequestBody MovimentacaoEstoqueDTO dto) {
         try {
             String token = this.jwtService.extrairToken(authorization);
-            this.movimentacaoService.saidaEstoque(token, dto.getProdutos());
+            this.movimentacaoService.saidaEstoque(token,funcionarioId, dto.getProdutos());
             return ResponseEntity.ok().body("Saida de produtos ok.");
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro: "+e.getMessage());
@@ -72,10 +73,10 @@ public class MovimentacaoController {
 
     //cancelamento
     @PostMapping("/cancelamentoProdutos")
-    public ResponseEntity<?> cancelamentoProdutos(@RequestHeader("Authorization") String authorization, @RequestBody MovimentacaoEstoqueDTO dto) {
+    public ResponseEntity<?> cancelamentoProdutos(@RequestHeader("Authorization") String authorization, @RequestBody MovimentacaoEstoqueDTO dto, @RequestParam(value = "funcionarioId",required = false) Long funcionarioId) {
         try {
             String token = this.jwtService.extrairToken(authorization);
-            this.movimentacaoService.cancelamentoEstoque(token, dto.getProdutos());
+            this.movimentacaoService.cancelamentoEstoque(token,funcionarioId, dto.getProdutos());
             return ResponseEntity.ok().body("Cancelamento feito com sucesso!");
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro: "+e.getMessage());
@@ -85,10 +86,10 @@ public class MovimentacaoController {
 
     //perda
     @PostMapping("/perdaProdutos")
-    public ResponseEntity<?> perdaProdutos(@RequestHeader("Authorization") String authorization, @RequestBody MovimentacaoEstoqueDTO dto) {
+    public ResponseEntity<?> perdaProdutos(@RequestHeader("Authorization") String authorization, @RequestBody MovimentacaoEstoqueDTO dto, @RequestParam(value = "funcionarioId" ,required = false) Long funcionarioId) {
         try {
             String token = this.jwtService.extrairToken(authorization);
-            this.movimentacaoService.perdaEstoque(token, dto.getProdutos());
+            this.movimentacaoService.perdaEstoque(token,funcionarioId, dto.getProdutos());
             return ResponseEntity.ok().body("Perdas cadastradas com sucesso!");
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro: "+e.getMessage());
@@ -97,10 +98,10 @@ public class MovimentacaoController {
 
     //Devolucao
     @PostMapping("/devolucaoProdutos")
-    public ResponseEntity<?> devolucaoProdutos(@RequestHeader("Authorization") String authorization,  @RequestBody MovimentacaoEstoqueDTO dto) {
+    public ResponseEntity<?> devolucaoProdutos(@RequestHeader("Authorization") String authorization,  @RequestBody MovimentacaoEstoqueDTO dto, @RequestParam(value = "funcionarioId",required = false) Long funcionarioId){
         try {
             String token = this.jwtService.extrairToken(authorization);
-            this.movimentacaoService.devolucaoEstoque(token, dto.getProdutos());
+            this.movimentacaoService.devolucaoEstoque(token,funcionarioId, dto.getProdutos());
             return ResponseEntity.ok().body("Devolucao feita com sucesso!");
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro: "+e.getMessage());

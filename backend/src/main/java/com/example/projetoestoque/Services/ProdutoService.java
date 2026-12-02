@@ -73,7 +73,7 @@ public class ProdutoService {
             throw new RuntimeException("O codigo deve ser superior a zero.");
         }
         
-        List<Produto> Existentes = this.produtoRepository.findByUserId(userId);
+        List<Produto> Existentes = this.produtoRepository.findByUser_UserId(userId);
 
         for(Produto product : Existentes){
             if(product.getCategoria() == (produto.getCategoria()) && product.getNome().equalsIgnoreCase(produto.getNome()) && product.getMarca().equalsIgnoreCase(produto.getMarca())){
@@ -96,7 +96,7 @@ public class ProdutoService {
         movimentacao.setEstoqueAnterior(BigDecimal.ZERO);
         movimentacao.setEstoquePosterior(newproduct.getQuantidade());
         movimentacao.setProduto(newproduct);
-        movimentacao.setUsuario(newUser);
+        movimentacao.setNomeResponsavel(newUser.getName());;
         movimentacao.setMovimentacao(TipoMovimentacao.CADASTRO);
         movimentacao.setQuantidade(newproduct.getQuantidade());
         this.movimentacaoRepository.save(movimentacao);
@@ -126,7 +126,7 @@ public class ProdutoService {
             return produtos;
         }
 
-        List<Produto> ListProduct = this.produtoRepository.findByUserId(newUser.getId()); // Nao precisamos tratar quando 'e lista pq o findBy ja vai retornar uma lista vazia, caso ela nao tenha nada.
+        List<Produto> ListProduct = this.produtoRepository.findByUser_UserId(newUser.getId()); // Nao precisamos tratar quando 'e lista pq o findBy ja vai retornar uma lista vazia, caso ela nao tenha nada.
         return  ListProduct;
     }
 
@@ -183,7 +183,7 @@ public class ProdutoService {
             throw new RuntimeException("Esse id nao pode acessar produtos de outros usuarios, senao os seus mesmos.");
         }
         
-        List<Produto> ListProduct = this.produtoRepository.findByUserId(newUser.getId());
+        List<Produto> ListProduct = this.produtoRepository.findByUser_UserId(newUser.getId());
 
         for(Produto item : ListProduct){
             boolean mesmoProduto = item.getId().equals(newProduct.getId());//Aqui 'e o seguinte, se 'e o mesmo Id, 'e o mesmo produto e pode continuar com o mesmo nome
@@ -213,7 +213,7 @@ public class ProdutoService {
         movimentacao.setEstoqueAnterior(quantidade);
         movimentacao.setEstoquePosterior(produtoSalvo.getQuantidade());
         movimentacao.setMovimentacao(TipoMovimentacao.ATUALIZACAO);
-        movimentacao.setUsuario(newUser);
+        movimentacao.setNomeResponsavel(newUser.getName());;
         movimentacao.setProduto(produtoSalvo);
         movimentacao.setQuantidade(produtoSalvo.getQuantidade());
         movimentacaoRepository.save(movimentacao);

@@ -10,8 +10,11 @@ public class CaixaFecharDTO {
     @NotNull(message= "O valor deve ser informado.")
     @PositiveOrZero(message= "O valor deve ser igual ou maior que zero.")
     private BigDecimal valorInformado;
+    
 
     public CaixaFecharDTO(){}
+    
+
 
     public BigDecimal getValorInformado() {
         return this.valorInformado;

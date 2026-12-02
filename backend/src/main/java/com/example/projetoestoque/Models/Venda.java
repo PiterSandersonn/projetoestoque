@@ -46,7 +46,7 @@ public class Venda {
     private StatusEnum statusPagamento;
 
     // Esse usuario aqui eu vou settar na hora da venda, ja validando antes no service se o usuario existe.
-    @Column (name = "funcionarioId",  nullable = false)
+    @Column (name = "funcionario_id",  nullable = false)
     @NotNull(message = "Id do usuario nao pode ser nulo.")
     private Long funcionarioId;
     
@@ -64,7 +64,7 @@ public class Venda {
     private Caixa caixa;
 
     @ManyToOne 
-    @JoinColumn(name = "funcionario_id", nullable = false)
+    @JoinColumn(name = "funcionario_id", insertable = false, updatable = false)
     private Funcionario funcionario;
 
 

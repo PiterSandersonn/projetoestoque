@@ -78,7 +78,6 @@ public class FuncionarioController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Ocorre um erro: "+e.getMessage());
         }
-
     }
 
     

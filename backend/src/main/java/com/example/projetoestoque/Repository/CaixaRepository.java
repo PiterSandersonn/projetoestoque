@@ -13,16 +13,17 @@ import com.example.projetoestoque.Models.Caixa;
 
 public interface CaixaRepository extends JpaRepository<Caixa, Long> {
 
-    Optional<Caixa> findByUserIdIdAndStatus(
-            Long userId,
+    Optional<Caixa> findByFuncionario_FuncionarioIdAndStatus(
+            Long funcionarioId,
             StatusCaixa status
     );
 
     @Query("""
         SELECT c
         FROM Caixa c
-        WHERE c.userId.id = :userId
-          AND c.horarioFechamento BETWEEN :inicio AND :fim
+        WHERE c.funcionario.usuario.userId = :userId
+          AND c.horarioFechamento >= :inicio
+          AND c.horarioFechamento < :fim
           AND c.status = com.example.projetoestoque.Enum.StatusCaixa.FECHADO
           AND c.diferenca <> 0
         ORDER BY c.horarioFechamento DESC

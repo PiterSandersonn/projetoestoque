@@ -1,5 +1,7 @@
 package com.example.projetoestoque.Services;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.example.projetoestoque.Models.Funcionario;
@@ -19,7 +21,7 @@ public class FuncionarioService {
     private UserService userService;
 
     @Autowired 
-    private Funcionariorepository funcionariorepository;
+    private Funcionariorepository funcionarioRepository;
 
     @Autowired 
     private JwtService jwtService;
@@ -51,15 +53,16 @@ public class FuncionarioService {
 
         funcionario.setTipo(TipoUsuarioEnum.FUNCIONARIO);
         funcionario.setAtivo(true);
+        funcionario.setUsuario(usuario);
         String senha = funcionario.getPasswordFuncionario();
         funcionario.setPasswordFuncionario(passwordEncoder.encode(senha));
-        this.funcionariorepository.save(funcionario);
+        this.funcionarioRepository.save(funcionario);
     }
 
 
 
-    public DTOFuncionario findById(String token, Long funcionarioId){
-        if(token == null || funcionarioId == null){
+    public DTOFuncionario findByName(String token, String funcionarioNome){
+        if(token == null || funcionarioNome == null){
             throw new RuntimeException("Token e FuncionarioId nao podem ser nulos.");
         }
         String tokenExtraido = this.jwtService.extrairToken(token);
@@ -68,11 +71,12 @@ public class FuncionarioService {
 
         User usuario = this.userService.findBy(userId);
 
+
         if(usuario.getTipoUsuario() != TipoUsuarioEnum.ADMIN){
             throw new RuntimeException("Somente administradores podem acessar funcionarios.");
         }
 
-        Funcionario funcionario = this.funcionariorepository.findById(funcionarioId).orElseThrow(() -> new RuntimeException("Funcionario nao encontrado."));
+        Funcionario funcionario = this.funcionarioRepository.findByNomeContainingIgnoreCase(funcionarioNome);
     
         DTOFuncionario retorno = new DTOFuncionario();
         retorno.setAtivo(funcionario.getAtivo());
@@ -107,7 +111,7 @@ public class FuncionarioService {
 
         Long existFuncionario = this.jwtService.extrairUserId(tokenExtraido);
 
-        Funcionario funcionario = this.funcionariorepository.findById(existFuncionario).orElseThrow(()-> new RuntimeException("Usuario nao existente no banco."));
+        Funcionario funcionario = this.funcionarioRepository.findById(existFuncionario).orElseThrow(()-> new RuntimeException("Usuario nao existente no banco."));
 
 
         if(funcionarioAtualizado.getPasswordFuncionario() != null && !funcionarioAtualizado.getPasswordFuncionario().isBlank()){
@@ -121,10 +125,10 @@ public class FuncionarioService {
         funcionario.setPasswordFuncionario(passwordEncoder.encode(senha));
 
 
-        this.funcionariorepository.save(funcionario);
+        this.funcionarioRepository.save(funcionario);
     }
 
-    //excluir funcionario
+    //desativar funcionario
     public void desativarFuncionario(String token, Long funcionarioId){
         if(token == null || funcionarioId == null){
             throw new RuntimeException("Token e FuncionarioId nao podem ser nulos.");
@@ -141,7 +145,7 @@ public class FuncionarioService {
             throw new RuntimeException("Somente administradores podem destaivar funcionarios.");
         }
 
-        Funcionario funcionario = this.funcionariorepository.findById(funcionarioId).orElseThrow(()-> new RuntimeException("Funcionario nao encontrado no banco."));
+        Funcionario funcionario = this.funcionarioRepository.findById(funcionarioId).orElseThrow(()-> new RuntimeException("Funcionario nao encontrado no banco."));
 
         if(funcionario.getAtivo() == false){
             throw new RuntimeException("Funcionario ja esta desativado.");
@@ -149,6 +153,23 @@ public class FuncionarioService {
 
         funcionario.setAtivo(false);
 
-        this.funcionariorepository.save(funcionario);
+        this.funcionarioRepository.save(funcionario);
+    }
+
+    public List<Funcionario> todosFuncionarios(String token){
+        if(token == null || token.isBlank()){
+            throw new RuntimeException("Token nao pode sre nulo.");
+        }
+
+        String tokenExtraido = this.jwtService.extrairToken(token);
+        Long userId = this.jwtService.extrairUserId(tokenExtraido);
+        User usuario = this.userService.findBy(userId);
+        
+        // Aqui nao tratamos pq ele so vai retornar uma lista vazia se nao houver funcionarios.
+        List<Funcionario> funcionarios = this.funcionarioRepository.findByusuario_UserId(usuario.getId());
+
+
+        return funcionarios;
+
     }
 }

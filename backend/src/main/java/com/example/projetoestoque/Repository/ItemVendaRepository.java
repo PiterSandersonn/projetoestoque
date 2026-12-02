@@ -20,7 +20,7 @@ public interface ItemVendaRepository extends JpaRepository<ItemVenda, Long> {
             SUM(item.valor * item.quantidade)
         )
         FROM ItemVenda item
-        WHERE item.venda.caixa.userId.id = :userId
+        WHERE item.venda.caixa.funcionario.usuario.userId = :userId
           AND item.venda.statusPagamento = :status
           AND item.venda.dataVenda BETWEEN :dataInicial AND :dataFinal
         GROUP BY item.produto.categoria

@@ -31,27 +31,48 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
             @Param("status") StatusEnum status
     );
 
-    
     /*
      * Busca vendas de um período,
      * filtradas pelo usuário e pelo status.
+     *
+     * Caminho:
+     * Venda
+     *   -> caixa
+     *       -> funcionario
+     *           -> usuario
+     *               -> userId
      */
-    List<Venda> findByDataVendaBetweenAndCaixaUserIdIdAndStatusPagamento(
-            LocalDate dataInicial,
-            LocalDate dataFinal,
-            Long userId,
-            StatusEnum statusPagamento
+    @Query("""
+        SELECT v
+        FROM Venda v
+        WHERE v.dataVenda BETWEEN :dataInicial AND :dataFinal
+          AND v.caixa.funcionario.usuario.userId = :userId
+          AND v.statusPagamento = :statusPagamento
+    """)
+    List<Venda> buscarVendasPorPeriodoEUsuario(
+            @Param("dataInicial") LocalDate dataInicial,
+            @Param("dataFinal") LocalDate dataFinal,
+            @Param("userId") Long userId,
+            @Param("statusPagamento") StatusEnum statusPagamento
     );
 
     /*
      * Busca vendas de um período,
-     * filtradas por forma de pagamento e status.
+     * filtradas por usuário, forma de pagamento e status.
      */
-    List<Venda> findByDataVendaBetweenAndCaixaUserIdIdAndPagamentoAndStatusPagamento(
-            LocalDate dataInicial,
-            LocalDate dataFinal,
-            Long userId,
-            FormaPagamentoEnum pagamento,
-            StatusEnum statusPagamento
+    @Query("""
+        SELECT v
+        FROM Venda v
+        WHERE v.dataVenda BETWEEN :dataInicial AND :dataFinal
+          AND v.caixa.funcionario.usuario.userId = :userId
+          AND v.pagamento = :pagamento
+          AND v.statusPagamento = :statusPagamento
+    """)
+    List<Venda> buscarVendasPorPeriodoUsuarioEPagamento(
+            @Param("dataInicial") LocalDate dataInicial,
+            @Param("dataFinal") LocalDate dataFinal,
+            @Param("userId") Long userId,
+            @Param("pagamento") FormaPagamentoEnum pagamento,
+            @Param("statusPagamento") StatusEnum statusPagamento
     );
 }

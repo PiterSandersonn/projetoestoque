@@ -70,7 +70,7 @@ public class ServiceDashboardVendas {
         }
 
         LocalDate hoje = LocalDate.now();
-        List<Venda> vendas = this.vendaRepository.findByDataVendaBetweenAndCaixaUserIdIdAndStatusPagamento(dataEscolida, hoje, userId, StatusEnum.PAGO);
+        List<Venda> vendas = this.vendaRepository.buscarVendasPorPeriodoEUsuario(dataEscolida, hoje, userId, StatusEnum.PAGO);
 
         BigDecimal total = BigDecimal.ZERO;
 
@@ -119,7 +119,7 @@ public class ServiceDashboardVendas {
 
         LocalDate hoje = LocalDate.now();
 
-        List<Venda> vendas = this.vendaRepository.findByDataVendaBetweenAndCaixaUserIdIdAndStatusPagamento(dataEscolhida, hoje, userId, StatusEnum.PAGO);
+        List<Venda> vendas = this.vendaRepository.buscarVendasPorPeriodoEUsuario(dataEscolhida, hoje, userId, StatusEnum.PAGO);
 
         Integer quantidadeVendas = vendas.size();
 
@@ -180,7 +180,7 @@ public class ServiceDashboardVendas {
             throw new RuntimeException("Somente administrados tem acesso a esse canal.");
         }
 
-        List<Produto> produtos =  this.produtoRepository.findByUser_IdAndQuantidadeLessThanEqualOrderByQuantidadeAsc(usuario.getId(), BigDecimal.valueOf(5));
+        List<Produto> produtos =  this.produtoRepository.findByUser_UserIdAndQuantidadeOrderByQuantidadeAsc(usuario.getId(), BigDecimal.valueOf(5));
         List<EstoqueBaixoDTO> listaProdutos = new ArrayList<>();
 
         for (Produto produto : produtos){
@@ -200,7 +200,7 @@ public class ServiceDashboardVendas {
 
         User usuario = this.userService.findBy(userId); // Aqui estamos usando o service pq ele ja tratamos o erro internamente.
 
-        List<Produto> produtos =  this.produtoRepository.findByUser_IdAndQuantidadeOrderByQuantidadeAsc(usuario.getId(), BigDecimal.ZERO);
+        List<Produto> produtos =  this.produtoRepository.findByUser_UserIdAndQuantidadeOrderByQuantidadeAsc(usuario.getId(), BigDecimal.ZERO);
         List<EstoqueBaixoDTO> listaProdutos = new ArrayList<>();
 
         for (Produto produto : produtos){

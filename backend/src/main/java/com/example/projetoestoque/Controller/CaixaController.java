@@ -40,18 +40,18 @@ public class CaixaController {
     }
     
     @PutMapping("/fechamentoCaixa/{caixaId}")
-    public ResponseEntity<?> fechamentoCaixa(@PathVariable Long caixaId, @Valid @RequestBody CaixaFecharDTO dto) {
+    public ResponseEntity<?> fechamentoCaixa(@PathVariable Long caixaId, @RequestParam Long funcionarioId, @Valid @RequestBody CaixaFecharDTO dto) {
         try {
-            Caixa caixa = this.caixaService.fecharCaixa(dto, caixaId);
+            Caixa caixa = this.caixaService.fecharCaixa(dto, caixaId, funcionarioId);
             return ResponseEntity.ok().body(caixa);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro: "+e.getMessage());
         }
     }
     @GetMapping("/buscarCaixaAberto")
-    public ResponseEntity<?> caixaAberto(@RequestParam Long userId) {
+    public ResponseEntity<?> caixaAberto(@RequestParam Long funcionarioId) {
         try {
-            Caixa caixa = this.caixaService.bucarCaixaAberto(userId);
+            Caixa caixa = this.caixaService.bucarCaixaAberto(funcionarioId);
             return ResponseEntity.ok().body(caixa);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro: "+e.getMessage());

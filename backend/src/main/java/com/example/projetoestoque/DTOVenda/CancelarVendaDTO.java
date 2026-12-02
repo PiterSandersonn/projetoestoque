@@ -2,7 +2,7 @@ package com.example.projetoestoque.DTOVenda;
 
 
 public class CancelarVendaDTO {
-    private Long userId;
+    private Long funcionarioId;
     private Long vendaId;
     private String senhaCancelamento;
 
@@ -10,13 +10,13 @@ public class CancelarVendaDTO {
     public CancelarVendaDTO(){}
     
 
-    public Long getUserId() {
-        return userId;
+    public Long getFuncionarioId() {
+        return funcionarioId;
     }
 
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
+    public void setFuncionarioId(Long funcionarioId) {
+        this.funcionarioId = funcionarioId;
     }
 
 

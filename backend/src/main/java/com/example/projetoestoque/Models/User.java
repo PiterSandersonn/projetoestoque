@@ -30,7 +30,7 @@ public class User {
     @Id 
     @GeneratedValue(strategy= GenerationType.IDENTITY)
     @Column(name = "id", nullable= false)
-    private Long id;
+    private Long userId;
 
     @Column(name = "user_name", nullable= false, unique = true)
     @NotBlank(message = "Nome nao pode ser vazio.", groups = CreateUser.class)
@@ -51,6 +51,9 @@ public class User {
     @Size(min= 4, max = 10, message= "Nome deve ter entre 4 e 10 caracteries.")
     private String name;
 
+    @OneToMany(mappedBy = "usuario")
+    private List<Funcionario> funcionarios = new ArrayList<>();
+
 
     public User(){
         this.tipoUsuario = TipoUsuarioEnum.ADMIN;
@@ -59,11 +62,9 @@ public class User {
     @OneToMany(mappedBy="user")// Vai ser meio que, um para muitos, mapeado por "user".
     private List<Produto> produtos = new ArrayList<>();// entao quando criamos um user, sabemos que ele tera uma lista de produtos.
 
-    @OneToMany(mappedBy ="user")
-    private List<Funcionario> funcionarios = new ArrayList<>();
 
-    public User(Long id, String userName,String name, String password, TipoUsuarioEnum tipoUsuario){
-        this.id = id;
+    public User(Long id, String userName,String name, String password){
+        this.userId = id;
         this.password = password; 
         this.user_name = userName;
         this.name = name;
@@ -72,11 +73,11 @@ public class User {
 
 
     public Long getId() {
-        return this.id;
+        return this.userId;
     }
 
     public void setId(Long id) {
-        this.id = id;
+        this.userId = id;
     }
 
     public String getUserName() {
@@ -124,12 +125,12 @@ public class User {
 
         User user = (User) o;
 
-        return Objects.equals(id, user.id);
+        return Objects.equals(userId, user.userId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id);
+        return Objects.hash(userId);
     }
     
 }

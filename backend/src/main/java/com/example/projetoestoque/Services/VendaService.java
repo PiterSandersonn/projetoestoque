@@ -20,15 +20,17 @@ import com.example.projetoestoque.Enum.TipoMovimentacao;
 import com.example.projetoestoque.Enum.TipoUsuarioEnum;
 import com.example.projetoestoque.Enum.TipoVendaEnum;
 import com.example.projetoestoque.Models.Caixa;
+import com.example.projetoestoque.Models.Funcionario;
 import com.example.projetoestoque.Models.ItemVenda;
 import com.example.projetoestoque.Models.MovimentacaoEstoque;
 import com.example.projetoestoque.Models.Produto;
-import com.example.projetoestoque.Models.User;
 import com.example.projetoestoque.Models.Venda;
 import com.example.projetoestoque.Repository.CaixaRepository;
+import com.example.projetoestoque.Repository.Funcionariorepository;
 import com.example.projetoestoque.Repository.MovimentacaoRepository;
 import com.example.projetoestoque.Repository.ProdutoRepository;
 import com.example.projetoestoque.Repository.VendaRepository;
+
 
 import jakarta.transaction.Transactional;
 
@@ -44,7 +46,7 @@ public class VendaService {
     private VendaRepository vendasRepository;
 
     @Autowired 
-    private UserService userService;
+    private Funcionariorepository funcionarioRepository;
 
     @Autowired 
     private CaixaRepository caixaRepository;
@@ -72,15 +74,15 @@ public class VendaService {
         } 
 
         Long funcionarioId = dados.getUserId();
-        User funcionario = this.userService.findBy(funcionarioId);
+        Funcionario funcionario = this.funcionarioRepository.findById(funcionarioId).orElseThrow(()-> new RuntimeException("Funcionario nao encontrado."));
 
         Venda venda = new Venda();
-        Caixa caixa = this.caixaRepository.findByUserIdIdAndStatus(funcionario.getId(), StatusCaixa.ABERTO).orElseThrow(()-> new RuntimeException("Esse usuario nao possui caixa aberto."));
+        Caixa caixa = this.caixaRepository.findByFuncionario_FuncionarioIdAndStatus(funcionario.getFuncionarioId(), StatusCaixa.ABERTO).orElseThrow(()-> new RuntimeException("Nao existe nenhum caixa aberto com esse usuario."));
         venda.setCaixa(caixa);
         venda.setId(null);
         venda.setPagamento(dados.getPagamento());
         venda.setStatusPagamento(StatusEnum.PAGO);
-        venda.setFuncionarioId(funcionario.getId());
+        venda.setFuncionarioId(funcionario.getFuncionarioId());
 
         BigDecimal total = BigDecimal.ZERO;
        
@@ -106,7 +108,7 @@ public class VendaService {
             Produto produto = this.produtoRepository.findById(item.getProdutoId()).orElseThrow(()-> new RuntimeException("Esse id que vc passou nao corresponde a nenhum produto cadastrado."));
             
             
-            if(produto.getUser() == null|| produto.getUser().getId() == null|| !produto.getUser().getId().equals(funcionario.getId())){
+            if(produto.getUser() == null|| funcionario.getUsuario() == null || produto.getUser().getId() == null|| !produto.getUser().getId().equals(funcionario.getUsuario().getId())){
                 throw new RuntimeException("Esse produto nao pertence ao usuario informado.");
             }
             if(produto.getQuantidade() == null){
@@ -147,7 +149,7 @@ public class VendaService {
             movimentacao.setDataHora(LocalDateTime.now());
             movimentacao.setEstoqueAnterior(estoqueAnterior);
             movimentacao.setEstoquePosterior(estoquePosterior);
-            movimentacao.setUsuario(funcionario);            
+            movimentacao.setFuncionario(funcionario);;            
             movimentacao.setProduto(produto);
             movimentacao.setQuantidade(item.getQuantidade());
             movimentacao.setMovimentacao(TipoMovimentacao.SAIDA_VENDA);
@@ -181,7 +183,7 @@ public class VendaService {
         if (dados == null){
             throw new RuntimeException("Os dados da venda nao podem ser nulos.");
         }
-        if( dados.getUserId() == null){
+        if( dados.getFuncionarioId() == null){
             throw new RuntimeException("Usuario nao pode ser nulo. (UserId)");
         }
 
@@ -189,20 +191,20 @@ public class VendaService {
             throw new RuntimeException("Id de venda nao pode ser nula.");   
         }
 
-        Long funcionarioId = dados.getUserId(); // aqui 'e apenas o usuario que foi informado pelo front.
-        User funcionario = this.userService.findBy(funcionarioId);//Aqui estamos validando esse usuario no banco.
+        Long funcionarioId = dados.getFuncionarioId(); // aqui 'e apenas o usuario que foi informado pelo front.
+        Funcionario funcionario = this.funcionarioRepository.findById(funcionarioId).orElseThrow(()-> new RuntimeException("Funcionario nao encontrado."));//Aqui estamos validando esse usuario no banco.
 
 
         Venda vendaExistente = vendasRepository.findById(dados.getVendaId()).orElseThrow(()-> new RuntimeException("Essa venda nao foi encontrada no banco de dados."));
 
-        if(funcionario.getTipoUsuario() != TipoUsuarioEnum.ADMIN){
+        if(funcionario.getTipo() != TipoUsuarioEnum.ADMIN){
             throw new RuntimeException("Somente usuarios autorizados podem cancelar vendas.");
         }
         // Aqui vamos comecar a validacao da venda.
 
         if(vendaExistente.getCaixa() == null 
-        || vendaExistente.getCaixa().getUserId() == null 
-        || vendaExistente.getCaixa().getUserId().getId()== null) {
+        || vendaExistente.getCaixa().getFuncionario() == null 
+        || vendaExistente.getCaixa().getFuncionario().getFuncionarioId()== null) {
             throw new RuntimeException("Usuario nao autenticado corretamente.");
         }
 
@@ -214,7 +216,7 @@ public class VendaService {
             throw new RuntimeException("Senha do cancelamento nao foi informada.");
         }
 
-        if(!dados.getSenhaCancelamento().equals(funcionario.getPassword())){
+        if(!dados.getSenhaCancelamento().equals(funcionario.getPasswordFuncionario())){
             throw new RuntimeException("A senha do cancelamento esta incorreta.");
         }
 
@@ -253,7 +255,7 @@ public class VendaService {
             movimentacao.setEstoqueAnterior(estoqueAnterior);
             movimentacao.setEstoquePosterior(estoquePosterior);
             movimentacao.setProduto(produto);
-            movimentacao.setUsuario(funcionario);
+            movimentacao.setFuncionario(funcionario);
             movimentacao.setMovimentacao(TipoMovimentacao.CANCELAMENTO);
             movimentacao.setQuantidade(item.getQuantidade());
             this.movimentacaoRepository.save(movimentacao);

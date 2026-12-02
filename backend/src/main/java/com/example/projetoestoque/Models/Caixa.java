@@ -18,6 +18,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 @Entity 
@@ -45,13 +46,17 @@ public class Caixa {
     @Column(name= "diferenca")
     private BigDecimal diferenca;
 
+    @Column(name = "nome_funcionario", nullable = false)
+    @NotBlank(message = "Nome do funcionario nao pode ser vazio.")
+    private String nome;
+
     @Enumerated(EnumType.STRING)
     private StatusCaixa status;
 
     
     @ManyToOne 
-    @JoinColumn(name = "user_id", nullable = false)
-    private User userId;
+    @JoinColumn(name = "funcionarioId", nullable = false)
+    private Funcionario funcionario;
 
     @OneToMany(mappedBy= "caixa")
     @JsonIgnore 
@@ -126,12 +131,12 @@ public class Caixa {
         this.status = status;
     }
 
-    public User getUserId() {
-        return this.userId;
+    public Funcionario getFuncionario() {
+        return this.funcionario;
     }
 
-    public void setUserId(User userId) {
-        this.userId = userId;
+    public void setFuncionario(Funcionario funcionario) {
+        this.funcionario = funcionario;
     }
 
     public List<Venda> getVendas() {
@@ -140,6 +145,14 @@ public class Caixa {
 
     public void setVendas(List<Venda> vendas) {
         this.vendas = vendas;
+    }
+
+    public String getFuncionarioNome() {
+        return this.nome;
+    }
+
+    public void setFuncionarioNome(String funcionario) {
+        this.nome = funcionario;
     }
 
 

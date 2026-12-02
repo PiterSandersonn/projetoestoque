@@ -31,12 +31,15 @@ public class MovimentacaoEstoque {
     private LocalDateTime dataHora;
 
     @ManyToOne()
-    @JoinColumn(name= "usuario")
-    private User usuario;
+    @JoinColumn(name= "funcionario")
+    private Funcionario funcionario;
 
     @ManyToOne()
     @JoinColumn(name = "produto_id")
     private Produto produto;
+
+    @Column(name = "nome_responsavel")
+    private String nomeResponsavel;
 
     @Enumerated(EnumType.STRING)
     @NotNull(message= "Movimnetacao nao pode ser um campo nulo.")
@@ -68,12 +71,12 @@ public class MovimentacaoEstoque {
         this.dataHora = dataHora;
     }
 
-    public User getUsuario() {
-        return this.usuario;
+    public Funcionario getFuncionario() {
+        return this.funcionario;
     }
 
-    public void setUsuario(User usuario) {
-        this.usuario = usuario;
+    public void setFuncionario(Funcionario funcionario) {
+        this.funcionario = funcionario;
     }
 
     public Produto getProduto() {
@@ -114,6 +117,15 @@ public class MovimentacaoEstoque {
 
     public void setEstoquePosterior(BigDecimal estoquePosterior) {
         this.estoquePosterior = estoquePosterior;
+    }
+
+
+    public String getNomeResponsavel() {
+        return this.nomeResponsavel;
+    }
+
+    public void setNomeResponsavel(String nomeResponsavel) {
+        this.nomeResponsavel = nomeResponsavel;
     }
 
 
