@@ -13,15 +13,22 @@ import com.example.projetoestoque.Models.Caixa;
 
 public interface CaixaRepository extends JpaRepository<Caixa, Long> {
 
-    Optional<Caixa> findByFuncionario_FuncionarioIdAndStatus(
-            Long funcionarioId,
+    /**
+     * Busca um caixa do usuário pelo status.
+     */
+    Optional<Caixa> findByUsuario_UserIdAndStatus(
+            Long userId,
             StatusCaixa status
     );
 
+    /**
+     * Busca caixas fechados com diferença de valores
+     * pertencentes ao usuário dentro de um período.
+     */
     @Query("""
         SELECT c
         FROM Caixa c
-        WHERE c.funcionario.usuario.userId = :userId
+        WHERE c.usuario.userId = :userId
           AND c.horarioFechamento >= :inicio
           AND c.horarioFechamento < :fim
           AND c.status = com.example.projetoestoque.Enum.StatusCaixa.FECHADO

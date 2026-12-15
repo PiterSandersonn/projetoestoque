@@ -1,10 +1,9 @@
 package com.example.projetoestoque.Enum;
 
 public enum CategoriasEnum {
-    HIGIENIE,
-    ALIMENTOS,
+    COMIDAS,
+    CIGARROS,
     BEBIDAS,
-    LIMPEZA,
-    AÇOUGUE,
-    FRUTAS
+    GOMAS,
+    JOGOS
 }

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,9 +31,9 @@ public class CaixaController {
 
     //endpoint de abertura.
     @PostMapping("/AberturaCaixa")
-    public ResponseEntity<?> AberturaCaixa(@RequestParam BigDecimal valor, @RequestParam Long userId){
+    public ResponseEntity<?> AberturaCaixa(@RequestParam BigDecimal valor, @RequestHeader("Authorization") String authorization){
         try {
-            Caixa caixa = this.caixaService.abrirCaixa(valor, userId);
+            Caixa caixa = this.caixaService.abrirCaixa(valor, authorization);
             return ResponseEntity.ok().body(caixa);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro: "+e.getMessage());
@@ -40,18 +41,18 @@ public class CaixaController {
     }
     
     @PutMapping("/fechamentoCaixa/{caixaId}")
-    public ResponseEntity<?> fechamentoCaixa(@PathVariable Long caixaId, @RequestParam Long funcionarioId, @Valid @RequestBody CaixaFecharDTO dto) {
+    public ResponseEntity<?> fechamentoCaixa(@PathVariable Long caixaId, @RequestHeader("Authorization") String authorization, @Valid @RequestBody CaixaFecharDTO dto) {
         try {
-            Caixa caixa = this.caixaService.fecharCaixa(dto, caixaId, funcionarioId);
+            Caixa caixa = this.caixaService.fecharCaixa(dto, caixaId, authorization);
             return ResponseEntity.ok().body(caixa);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro: "+e.getMessage());
         }
     }
     @GetMapping("/buscarCaixaAberto")
-    public ResponseEntity<?> caixaAberto(@RequestParam Long funcionarioId) {
+    public ResponseEntity<?> caixaAberto(@RequestHeader("Authorization") String authorization) {
         try {
-            Caixa caixa = this.caixaService.bucarCaixaAberto(funcionarioId);
+            Caixa caixa = this.caixaService.bucarCaixaAberto(authorization);
             return ResponseEntity.ok().body(caixa);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro: "+e.getMessage());

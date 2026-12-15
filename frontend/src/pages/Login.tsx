@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { api } from '../services/api';
 
 interface UserResponse {
+  token: string;
   id: number;
   userName: string;
   name?: string;
-  tipoUsuario?: 'ADMIN' | 'FUNCIONARIO';
+  tipoUsuario?: 'ADMIN';
 }
 
 export const Login: React.FC = () => {
@@ -75,14 +76,21 @@ export const Login: React.FC = () => {
           password: senha,
         });
 
-        if (!data || !data.id || !Number.isInteger(Number(data.id))) {
+        if (
+          !data ||
+          !data.token ||
+          !data.id ||
+          !Number.isInteger(Number(data.id))
+        ) {
           throw new Error(
-            'O login foi realizado, mas o ID do usuário não foi recebido.'
+            'O login nao retornou uma sessao valida.'
           );
         }
 
+        localStorage.setItem('token', data.token);
         localStorage.setItem('userId', String(data.id));
         localStorage.setItem('usuarioLogado', JSON.stringify(data));
+        localStorage.removeItem('funcionarioId');
 
         setIsError(false);
         setMensagem('Login realizado com sucesso! Entrando...');
@@ -122,40 +130,40 @@ export const Login: React.FC = () => {
     <div style={styles.container}>
       <section style={styles.brandPanel}>
         <div style={styles.brandContent}>
-          <div style={styles.logoIcon}>📦</div>
+          <div style={styles.logoIcon}>MC</div>
           <span style={styles.brandEyebrow}>GESTÃO COMERCIAL</span>
-          <h1 style={styles.brandTitle}>Sistema de Estoque</h1>
+          <h1 style={styles.brandTitle}>Mesa &amp; Caixa</h1>
           <p style={styles.brandDescription}>
-            Controle produtos, vendas e movimentações do seu negócio
-            em um só lugar.
+            Mais controle para o seu negócio: organize produtos,
+            acompanhe o estoque e registre suas vendas em um só lugar.
           </p>
 
           <div style={styles.featureList}>
             <div style={styles.featureItem}>
               <span style={styles.featureIcon}>✓</span>
-              <span>Estoque organizado e atualizado</span>
+              <span>Estoque sob controle</span>
             </div>
             <div style={styles.featureItem}>
               <span style={styles.featureIcon}>✓</span>
-              <span>Vendas com controle de caixa</span>
+              <span>Caixa organizado</span>
             </div>
             <div style={styles.featureItem}>
               <span style={styles.featureIcon}>✓</span>
-              <span>Relatórios para acompanhar seu negócio</span>
+              <span>Visão da operação por período</span>
             </div>
           </div>
         </div>
 
         <span style={styles.brandFooter}>
-          Gestão simples para decisões melhores.
+          Mesa &amp; Caixa · solutions dev
         </span>
       </section>
 
       <main style={styles.formArea}>
         <div style={styles.card}>
           <div style={styles.mobileBrand}>
-            <div style={styles.mobileLogoIcon}>📦</div>
-            <strong>Sistema de Estoque</strong>
+            <div style={styles.mobileLogoIcon}>MC</div>
+            <strong>Mesa &amp; Caixa</strong>
           </div>
 
           <div style={styles.heading}>
@@ -341,7 +349,9 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: '14px',
     backgroundColor: '#2563eb',
     boxShadow: '0 12px 28px rgba(37,99,235,0.35)',
-    fontSize: '25px',
+    fontSize: '13px',
+    fontWeight: '800',
+    letterSpacing: '-0.4px',
   },
 
   brandEyebrow: {
@@ -441,7 +451,8 @@ const styles: Record<string, React.CSSProperties> = {
     height: '32px',
     borderRadius: '9px',
     backgroundColor: '#2563eb',
-    fontSize: '16px',
+    fontSize: '10px',
+    fontWeight: '800',
   },
 
   heading: {

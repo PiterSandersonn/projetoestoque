@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.example.projetoestoque.DTOVenda.DTOResumoFormaPagamento;
 import com.example.projetoestoque.Enum.FormaPagamentoEnum;
 import com.example.projetoestoque.Enum.StatusEnum;
 import com.example.projetoestoque.Models.Venda;
@@ -35,18 +36,17 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
      * Busca vendas de um período,
      * filtradas pelo usuário e pelo status.
      *
-     * Caminho:
+     * Caminho atual:
      * Venda
      *   -> caixa
-     *       -> funcionario
-     *           -> usuario
-     *               -> userId
+     *       -> usuario
+     *           -> userId
      */
     @Query("""
         SELECT v
         FROM Venda v
         WHERE v.dataVenda BETWEEN :dataInicial AND :dataFinal
-          AND v.caixa.funcionario.usuario.userId = :userId
+          AND v.caixa.usuario.userId = :userId
           AND v.statusPagamento = :statusPagamento
     """)
     List<Venda> buscarVendasPorPeriodoEUsuario(
@@ -64,7 +64,7 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
         SELECT v
         FROM Venda v
         WHERE v.dataVenda BETWEEN :dataInicial AND :dataFinal
-          AND v.caixa.funcionario.usuario.userId = :userId
+          AND v.caixa.usuario.userId = :userId
           AND v.pagamento = :pagamento
           AND v.statusPagamento = :statusPagamento
     """)
@@ -75,4 +75,25 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
             @Param("pagamento") FormaPagamentoEnum pagamento,
             @Param("statusPagamento") StatusEnum statusPagamento
     );
+
+   @Query("""
+    SELECT new com.example.projetoestoque.DTOVenda.DTOResumoFormaPagamento(
+        v.pagamento,
+        COUNT(v),
+        COALESCE(SUM(v.total), 0)
+    )
+    FROM Venda v
+    WHERE v.dataVenda BETWEEN :dataInicial AND :dataFinal
+      AND v.caixa.usuario.userId = :userId
+      AND v.pagamento = :pagamento
+      AND v.statusPagamento = :statusPagamento
+    GROUP BY v.pagamento
+    """)
+    List<DTOResumoFormaPagamento> resumirVendasPorFormaPagamento(
+        @Param("dataInicial") LocalDate dataInicial,
+        @Param("dataFinal") LocalDate dataFinal,
+        @Param("userId") Long userId,
+        @Param("pagamento") FormaPagamentoEnum pagamento,
+        @Param("statusPagamento") StatusEnum statusPagamento
+);
 }

@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.projetoestoque.DTOVenda.DadosDTO;
@@ -24,9 +25,9 @@ public class VendaController {
 
     //Aqui criamos e ja retornamos a venda. 
     @PostMapping("/createVenda/")
-    public ResponseEntity<?> createVenda(@Valid @RequestBody DadosDTO dados) {
+    public ResponseEntity<?> createVenda(@RequestHeader("Authorization") String authorization,  @Valid @RequestBody DadosDTO dados) {
         try {
-            Venda newVenda = this.vendaService.createVenda(dados);
+            Venda newVenda = this.vendaService.createVenda(dados, authorization);
             return ResponseEntity.ok().body(newVenda);
 
         } catch (RuntimeException e) {
@@ -35,9 +36,9 @@ public class VendaController {
     }
 
     @PostMapping("cancelarVenda/")
-    public ResponseEntity<?> cancelarVenda(@RequestBody CancelarVendaDTO dados){
+    public ResponseEntity<?> cancelarVenda( @RequestHeader("Authorization") String authorization, @RequestBody CancelarVendaDTO dados){
         try {
-            Venda vendaCancelada = this.vendaService.cancelarVenda(dados);
+            Venda vendaCancelada = this.vendaService.cancelarVenda(dados, authorization);
             return ResponseEntity.ok().body(vendaCancelada);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro: "+e.getMessage());

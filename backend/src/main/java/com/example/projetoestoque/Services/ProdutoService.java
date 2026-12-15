@@ -7,10 +7,10 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.example.projetoestoque.ConfigSenha.JwtService;
 import com.example.projetoestoque.Enum.TipoMovimentacao;
 import com.example.projetoestoque.Enum.TipoUsuarioEnum;
 import com.example.projetoestoque.Enum.TipoVendaEnum;
-import com.example.projetoestoque.ExceptionUserIdError.ExceptionUserId;
 import com.example.projetoestoque.Models.MovimentacaoEstoque;
 import com.example.projetoestoque.Models.Produto;
 import com.example.projetoestoque.Models.User;
@@ -29,17 +29,23 @@ public class ProdutoService {
     @Autowired
     private MovimentacaoRepository movimentacaoRepository;
 
+    @Autowired 
+    private JwtService jwtService;
+
 
 
 
     //create
-    public Produto createProduto(Produto produto, Long userId ){
-        if(userId == null){
-            throw new ExceptionUserId();
-            // Eu nao sei se tyenho que validar algo de independe do usuario.
+    public Produto createProduto(Produto produto, String authorization ){
+
+        if(authorization == null){
+            throw new RuntimeException("Token nao pode ser nulo.");
         }
 
+        String token = this.jwtService.extrairToken(authorization);
+        Long userId = this.jwtService.extrairUserId(token);
         User newUser = this.userService.findBy(userId); // aqui ja vamos estar retornando um erro caso o user nao exista.
+        
         if(newUser.getTipoUsuario() != TipoUsuarioEnum.ADMIN){
             throw new RuntimeException("Somente administrados podem cadastrar produtos.");
         }
@@ -105,21 +111,30 @@ public class ProdutoService {
     }
 
     //return
-    public Produto returnProduto(Long id){
-        if(id == null){
-            throw new RuntimeException("Id do produto nao pode ser nulo.");
+    public Produto returnProduto(String authorization, Long produtoId){
+
+        if(authorization == null){
+            throw new RuntimeException("Token nao pode ser nulo.");
         }
-        Produto newProduct = this.produtoRepository.findById(id).orElseThrow(()-> new RuntimeException("produto nao existente.")); 
+
+        String token = this.jwtService.extrairToken(authorization);
+        Long userId = this.jwtService.extrairUserId(token);
+        this.userService.findBy(userId); // Como nao estamos usando esse user, so verificamos.
+
+        Produto newProduct = this.produtoRepository.findById(produtoId).orElseThrow(()-> new RuntimeException("produto nao existente.")); 
         return newProduct; // O meu return esta diretamente ligado com o que retorno para o front. Quando é assim, precisamos mesmo retornar o produto inteiro. Isso vai facilitar no nosso proximo metodo aqui (update).
     }
     //return List<Produto>
-    public List<Produto> returnListaProdutos(Long userId, String busca){
+    public List<Produto> returnListaProdutos(String authorization, String busca){
 
-        if(userId == null){
-            throw new ExceptionUserId();
+        if(authorization == null){
+            throw new RuntimeException("Token nao pode ser nulo.");
         }
-
+        
+        String token = this.jwtService.extrairToken(authorization);
+        Long userId = this.jwtService.extrairUserId(token);
         User newUser = this.userService.findBy(userId);
+
 
         if(busca != null && !busca.trim().isEmpty()){
             List<Produto> produtos = this.produtoRepository.buscarPorNomeOuCategoria(userId, busca);
@@ -132,12 +147,16 @@ public class ProdutoService {
 
 
     //update 
-    public void updateProduto(Produto produto, Long userId){
-        if(userId == null){
-          throw new ExceptionUserId();
-        }
+    public void updateProduto(Produto produto, String authorization){
 
-        User newUser = this.userService.findBy(userId);// aqui ja vamos retornar erro tambem.
+        if(authorization == null){
+            throw new RuntimeException("Token nao pode ser nulo.");
+        }
+        
+        String token = this.jwtService.extrairToken(authorization);
+        Long userId = this.jwtService.extrairUserId(token);
+        User newUser = this.userService.findBy(userId);
+
 
         if(newUser.getTipoUsuario() != TipoUsuarioEnum.ADMIN){
             throw new RuntimeException("Somente administrados podem atualizar produtos.");
@@ -175,7 +194,7 @@ public class ProdutoService {
         }
 
 
-        Produto newProduct = this.returnProduto(produto.getId());// Estamos verificando se o produto realmente existe, ja que é um update.
+        Produto newProduct = this.returnProduto(authorization, produto.getId());// Estamos verificando se o produto realmente existe, ja que é um update.
 
         BigDecimal quantidade = newProduct.getQuantidade();
 
@@ -221,21 +240,22 @@ public class ProdutoService {
     }
 
     //delete 
-    public void deleteProduto(Long id, Long userId){
-        if(userId == null){
-            throw new ExceptionUserId();
+    public void deleteProduto(Long produtoId, String authorization){
+
+        if(authorization == null){
+            throw new RuntimeException("Token nao pode ser nulo.");
         }
-        User newUser = this.userService.findBy(userId);  
 
-        if(newUser.getTipoUsuario() != TipoUsuarioEnum.ADMIN){
-            throw new RuntimeException("Somente administrados podem deletar produtos.");
-        } 
+        String token = this.jwtService.extrairToken(authorization);
+        Long userId = this.jwtService.extrairUserId(token);
+        User newUser = this.userService.findBy(userId);
 
-        if(id == null){
+
+        if(produtoId == null){
             throw new RuntimeException("Id do produto nao pode ser nulo.");
         }
 
-        Produto newProduct = this.returnProduto(id); //Isso aqui te der dois Ids ate pode parecer chato, mas o front-end ja vai envciar tudo isso no meu requestBody, entao ja aproveito para fazer a "seguranca".
+        Produto newProduct = this.returnProduto(authorization, produtoId); //Isso aqui te der dois Ids ate pode parecer chato, mas o front-end ja vai envciar tudo isso no meu requestBody, entao ja aproveito para fazer a "seguranca".
         if(newProduct.getUser() == null || !newProduct.getUser().getId().equals(newUser.getId())){
             throw new RuntimeException("Esse produto so pode ser deletado pelo usuario criador do mesmo.");
         }

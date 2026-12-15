@@ -35,7 +35,7 @@ interface VendasProps {
 }
 
 type FormaPagamento =
-  "DINHEIRO" | "PIX" | "CARTAO_CREDITO" | "CARTAO_DEBITO" | "FIADO";
+  "DINHEIRO" | "PIX" | "CARTAO_CREDITO" | "CARTAO_DEBITO";
 
 interface Mensagem {
   texto: string;
@@ -127,13 +127,17 @@ export function Vendas({ onNavegar, onLogout }: VendasProps) {
   }
 
   async function carregarCaixaAberto() {
-    if (!userId) return;
+    if (!userId) {
+      setCaixa(null);
+      setCarregandoCaixa(false);
+      return;
+    }
 
     setCarregandoCaixa(true);
 
     try {
       const resposta = await api.get<Caixa | null>(
-        `/buscarCaixaAberto?userId=${encodeURIComponent(userId)}`,
+        `/buscarCaixaAberto`,
       );
 
       setCaixa(resposta && resposta.status === "ABERTO" ? resposta : null);
@@ -149,7 +153,10 @@ export function Vendas({ onNavegar, onLogout }: VendasProps) {
     event.preventDefault();
 
     if (!userId) {
-      exibirMensagem("Usuário não encontrado. Faça login novamente.", true);
+      exibirMensagem(
+        "Usuário não encontrado. Faça login novamente.",
+        true,
+      );
       return;
     }
 
@@ -164,7 +171,7 @@ export function Vendas({ onNavegar, onLogout }: VendasProps) {
 
     try {
       const resposta = await api.post<Caixa>(
-        `/AberturaCaixa?valor=${encodeURIComponent(valor.toFixed(2))}&userId=${encodeURIComponent(userId)}`,
+        `/AberturaCaixa?valor=${encodeURIComponent(valor.toFixed(2))}`,
         {},
       );
 
@@ -192,6 +199,14 @@ export function Vendas({ onNavegar, onLogout }: VendasProps) {
       return;
     }
 
+    if (!userId) {
+      exibirMensagem(
+        "Usuário não encontrado. Faça login novamente.",
+        true,
+      );
+      return;
+    }
+
     const valor = converterValor(valorContado);
 
     if (!Number.isFinite(valor) || valor < 0) {
@@ -202,9 +217,12 @@ export function Vendas({ onNavegar, onLogout }: VendasProps) {
     setFechandoCaixa(true);
 
     try {
-      const resposta = await api.put<Caixa>(`/fechamentoCaixa/${caixa.id}`, {
-        valorInformado: valor,
-      });
+      const resposta = await api.put<Caixa>(
+        `/fechamentoCaixa/${encodeURIComponent(String(caixa.id))}`,
+        {
+          valorInformado: valor,
+        },
+      );
 
       setCaixa(null);
       setValorContado("");
@@ -268,7 +286,13 @@ export function Vendas({ onNavegar, onLogout }: VendasProps) {
   useEffect(() => {
     if (userId) {
       carregarProdutos();
+    }
+
+    if (userId) {
       carregarCaixaAberto();
+    } else {
+      setCaixa(null);
+      setCarregandoCaixa(false);
     }
   }, [userId]);
 
@@ -404,7 +428,10 @@ export function Vendas({ onNavegar, onLogout }: VendasProps) {
     }
 
     if (!userId) {
-      exibirMensagem("Usuário não encontrado. Faça login novamente.", true);
+      exibirMensagem(
+        "Usuário não encontrado. Faça login novamente.",
+        true,
+      );
       return;
     }
 
@@ -445,6 +472,7 @@ export function Vendas({ onNavegar, onLogout }: VendasProps) {
   }
 
   function handleLogout() {
+    localStorage.removeItem("token");
     localStorage.removeItem("userId");
     localStorage.removeItem("usuarioLogado");
 
@@ -461,60 +489,61 @@ export function Vendas({ onNavegar, onLogout }: VendasProps) {
   return (
     <div style={styles.page}>
       <aside style={styles.sidebar}>
-        <div>
-          <div style={styles.brand}>
-            <div style={styles.logoIcon}>📦</div>
-            <div>
-              <strong style={styles.brandTitle}>Sistema de Estoque</strong>
-              <span style={styles.brandSubtitle}>Gestão comercial</span>
-            </div>
-          </div>
+        <div style={styles.logoArea}>
+  <div style={styles.logoIcon}>MC</div>
+  <div>
+    <strong style={styles.logoTitle}>Mesa &amp; Caixa</strong>
+    <span style={styles.logoSubtitle}>solutions dev</span>
+  </div>
+</div>
 
-          <nav style={styles.navigation}>
-            <button
-              type="button"
-              onClick={() => handleNavegar("dashboard")}
-              style={styles.navButton}
-            >
-              <span>▦</span> Dashboard
-            </button>
+<nav style={styles.menu}>
+  <span style={styles.menuSectionLabel}>NAVEGAÇÃO</span>
+  <button
+    type="button"
+    onClick={() => handleNavegar("dashboard")}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>▦</span>
+    Dashboard
+  </button>
 
-            <button
-              type="button"
-              onClick={() => handleNavegar("produtos")}
-              style={styles.navButton}
-            >
-              <span>📦</span> Produtos
-            </button>
+  <button
+    type="button"
+    onClick={() => handleNavegar("produtos")}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>◈</span>
+    Produtos
+  </button>
 
-            <button
-              type="button"
-              onClick={() => handleNavegar("vendas")}
-              style={{
-                ...styles.navButton,
-                ...styles.navButtonActive,
-              }}
-            >
-              <span>🛒</span> Caixa / Vendas
-            </button>
+  <button
+    type="button"
+    onClick={() => handleNavegar("vendas")}
+    style={{ ...styles.menuButton, ...styles.menuButtonAtivo }}
+  >
+    <span style={styles.menuIcon}>▣</span>
+    Caixa / Vendas
+  </button>
 
-            <button
-              type="button"
-              onClick={() => handleNavegar("movimentacoes")}
-              style={styles.navButton}
-            >
-              <span>↕</span> Movimentações
-            </button>
-          </nav>
-        </div>
+  <button
+    type="button"
+    onClick={() => handleNavegar("movimentacoes")}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>↕</span>
+    Movimentações
+  </button>
 
-        <div style={styles.sidebarUser}>
-          <div style={styles.avatar}>U</div>
-          <div>
-            <strong style={styles.userName}>Usuário conectado</strong>
-            <span style={styles.userRole}>Frente de caixa · ID {userId}</span>
-          </div>
-        </div>
+</nav>
+
+        <div style={styles.userArea}>
+  <div style={styles.userAvatar}>AD</div>
+  <div>
+    <span style={styles.userLabel}>Administrador</span>
+    <strong style={styles.userId}>Usuário ID {userId || "-"}</strong>
+  </div>
+</div>
       </aside>
 
       <div style={styles.mainArea}>
@@ -772,7 +801,6 @@ export function Vendas({ onNavegar, onLogout }: VendasProps) {
                 <option value="PIX">Pix</option>
                 <option value="CARTAO_CREDITO">Cartão de crédito</option>
                 <option value="CARTAO_DEBITO">Cartão de débito</option>
-                <option value="FIADO">Fiado</option>
               </select>
             </section>
 
@@ -1039,112 +1067,139 @@ const styles: Record<string, React.CSSProperties> = {
     fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
   },
 
+
   sidebar: {
-    width: "246px",
+    width: "232px",
     minHeight: "100vh",
     display: "flex",
     flexDirection: "column",
-    justifyContent: "space-between",
     backgroundColor: "#0b122b",
     color: "#ffffff",
-    boxSizing: "border-box",
   },
 
-  brand: {
+  logoArea: {
     display: "flex",
     alignItems: "center",
     gap: "12px",
-    padding: "26px 22px",
-    borderBottom: "1px solid rgba(255,255,255,0.08)",
+    padding: "22px 18px",
+    borderBottom: "1px solid rgba(148,163,184,0.12)",
   },
 
   logoIcon: {
-    width: "34px",
-    height: "34px",
+    width: "36px",
+    height: "36px",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: "10px",
-    backgroundColor: "#2563eb",
-    fontSize: "17px",
-  },
-
-  brandTitle: {
-    display: "block",
+    borderRadius: "11px",
+    background: "linear-gradient(135deg, #2563eb, #4f46e5)",
     color: "#ffffff",
-    fontSize: "14px",
+    fontSize: "11px",
+    fontWeight: 900,
+    letterSpacing: "-0.5px",
+    boxShadow: "0 7px 16px rgba(37,99,235,0.28)",
   },
 
-  brandSubtitle: {
+  logoTitle: {
+    display: "block",
+    fontSize: "13px",
+    fontWeight: 800,
+    letterSpacing: "-0.3px",
+  },
+
+  logoSubtitle: {
     display: "block",
     marginTop: "3px",
     color: "#94a3b8",
     fontSize: "11px",
   },
 
-  navigation: {
+  menu: {
     display: "flex",
     flexDirection: "column",
-    gap: "7px",
-    padding: "24px 12px",
+    gap: "5px",
+    padding: "22px 11px",
   },
 
-  navButton: {
+  menuSectionLabel: {
+    margin: "0 11px 8px",
+    color: "#64748b",
+    fontSize: "9px",
+    fontWeight: 800,
+    letterSpacing: "1.4px",
+  },
+
+  menuButton: {
     display: "flex",
     alignItems: "center",
-    gap: "12px",
+    gap: "10px",
     width: "100%",
-    padding: "13px 14px",
+    padding: "11px 12px",
     border: "none",
-    borderRadius: "9px",
+    borderRadius: "8px",
     backgroundColor: "transparent",
     color: "#aab5ce",
-    fontSize: "13px",
-    fontWeight: "600",
+    fontSize: "12px",
+    fontWeight: 700,
     textAlign: "left",
     cursor: "pointer",
   },
 
-  navButtonActive: {
-    backgroundColor: "#2563eb",
+  menuButtonAtivo: {
+    borderLeft: "3px solid #60a5fa",
+    paddingLeft: "9px",
+    backgroundColor: "#173b82",
     color: "#ffffff",
-    boxShadow: "0 8px 20px rgba(37,99,235,0.25)",
+    boxShadow: "0 7px 16px rgba(15,23,42,0.22)",
   },
 
-  sidebarUser: {
+  menuIcon: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "21px",
+    height: "21px",
+    flexShrink: 0,
+    borderRadius: "6px",
+    color: "#94a3b8",
+    fontSize: "12px",
+    fontWeight: 800,
+  },
+
+  userArea: {
     display: "flex",
     alignItems: "center",
-    gap: "10px",
-    padding: "18px",
-    borderTop: "1px solid rgba(255,255,255,0.08)",
+    gap: "9px",
+    marginTop: "auto",
+    padding: "15px 16px",
+    borderTop: "1px solid rgba(148,163,184,0.12)",
   },
 
-  avatar: {
-    width: "34px",
-    height: "34px",
+  userAvatar: {
+    width: "35px",
+    height: "35px",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     borderRadius: "50%",
-    backgroundColor: "#1d4ed8",
+    background: "linear-gradient(135deg, #2563eb, #4f46e5)",
     color: "#ffffff",
-    fontSize: "13px",
-    fontWeight: "700",
+    fontSize: "10px",
+    fontWeight: 800,
   },
 
-  userName: {
+  userLabel: {
     display: "block",
-    color: "#e2e8f0",
-    fontSize: "12px",
-  },
-
-  userRole: {
-    display: "block",
-    marginTop: "3px",
     color: "#94a3b8",
     fontSize: "10px",
   },
 
+  userId: {
+    display: "block",
+    marginTop: "3px",
+    color: "#e2e8f0",
+    fontSize: "12px",
+  },
   mainArea: {
     display: "flex",
     flex: 1,

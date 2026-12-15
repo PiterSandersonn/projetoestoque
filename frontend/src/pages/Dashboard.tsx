@@ -18,6 +18,18 @@ interface CategoriasMaisVendidaDTO {
   total: number;
 }
 
+type FormaPagamento =
+  | "DINHEIRO"
+  | "PIX"
+  | "CARTAO_CREDITO"
+  | "CARTAO_DEBITO";
+
+interface ResumoFormaPagamentoDTO {
+  formaPagamento: FormaPagamento;
+  quantidadeVendas: number;
+  valorFinal: number;
+}
+
 interface CaixaComDiferenca {
   id: number;
   valorInicial: number;
@@ -85,6 +97,21 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
     [],
   );
 
+  const [formaPagamentoResumo, setFormaPagamentoResumo] =
+    useState<FormaPagamento>("PIX");
+
+  const [periodoResumo, setPeriodoResumo] =
+    useState<"DIA" | "SEMANA" | "MES">("DIA");
+
+  const [resumoFormaPagamento, setResumoFormaPagamento] = useState<
+    ResumoFormaPagamentoDTO[]
+  >([]);
+
+  const [carregandoResumoPagamento, setCarregandoResumoPagamento] =
+    useState(false);
+
+  const [erroResumoPagamento, setErroResumoPagamento] = useState("");
+
   const [carregando, setCarregando] = useState<boolean>(true);
 
   const [erro, setErro] = useState<string>("");
@@ -92,12 +119,6 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
   const [acessoNegado, setAcessoNegado] = useState<boolean>(false);
 
   const userId = localStorage.getItem("userId");
-
-  const nomePeriodo = {
-    DIA: "Hoje",
-    SEMANA: "Esta semana",
-    MES: "Este mês",
-  }[periodo];
 
   const descricaoPeriodo = {
     DIA: "hoje",
@@ -133,19 +154,19 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
     setFalhasRotas([]);
 
     const resultados = await Promise.allSettled([
-      api.get<number>(`/totalVendaPeriodo/${userId}/${periodo}`),
+      api.get<number>(`/totalVendaPeriodo/${periodo}`),
 
-      api.get<number>(`/quantidadeVendasPeriodo/${userId}/${periodo}`),
+      api.get<number>(`/quantidadeVendasPeriodo/${periodo}`),
 
-      api.get<EstoqueBaixoDTO[]>(`/estoqueBaixo/${userId}`),
+      api.get<EstoqueBaixoDTO[]>("/estoqueBaixo"),
 
-      api.get<EstoqueBaixoDTO[]>(`/produtosEstoqueVazio/${userId}`),
+      api.get<EstoqueBaixoDTO[]>("/produtosEstoqueVazio"),
 
       api.get<CategoriasMaisVendidaDTO[]>(
-        `/categoriaMaisVendida/${userId}/${periodo}`,
+        `/categoriaMaisVendida/${periodo}`,
       ),
 
-      api.get<CaixaComDiferenca[]>(`/diferencaDeCaixa/${userId}/${periodo}`),
+      api.get<CaixaComDiferenca[]>(`/diferencaDeCaixa/${periodo}`),
     ]);
 
     const [
@@ -182,12 +203,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
     }
 
     const nomesRotas = [
-      `/totalVendaPeriodo/${userId}/${periodo}`,
-      `/quantidadeVendasPeriodo/${userId}/${periodo}`,
-      `/estoqueBaixo/${userId}`,
-      `/produtosEstoqueVazio/${userId}`,
-      `/categoriaMaisVendida/${userId}/${periodo}`,
-      `/diferencaDeCaixa/${userId}/${periodo}`,
+      `/totalVendaPeriodo/${periodo}`,
+      `/quantidadeVendasPeriodo/${periodo}`,
+      "/estoqueBaixo",
+      "/produtosEstoqueVazio",
+      `/categoriaMaisVendida/${periodo}`,
+      `/diferencaDeCaixa/${periodo}`,
     ];
 
     const falhas = resultados
@@ -224,6 +245,29 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
     setCarregando(false);
   };
 
+  const consultarResumoFormaPagamento = async () => {
+    setCarregandoResumoPagamento(true);
+    setErroResumoPagamento("");
+
+    try {
+      const resposta = await api.get<ResumoFormaPagamentoDTO[]>(
+        `/filtrarFormaPagemento/${periodoResumo}?formaPagamento=${formaPagamentoResumo}`,
+      );
+
+      setResumoFormaPagamento(Array.isArray(resposta) ? resposta : []);
+    } catch (error) {
+      console.error("Erro ao consultar forma de pagamento:", error);
+      setResumoFormaPagamento([]);
+      setErroResumoPagamento(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível consultar os recebimentos.",
+      );
+    } finally {
+      setCarregandoResumoPagamento(false);
+    }
+  };
+
   useEffect(() => {
     carregarDashboard();
   }, [periodo]);
@@ -231,25 +275,28 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
   const categoriaPrincipal =
     categoriasMaisVendidas.length > 0 ? categoriasMaisVendidas[0] : null;
 
+  const resumoPagamentoAtual = resumoFormaPagamento[0] || null;
+
   if (acessoNegado) {
     return (
       <div style={styles.layout}>
         <aside style={styles.sidebar}>
           <div style={styles.logoArea}>
-            <div style={styles.logoIcon}>📦</div>
+            <div style={styles.logoIcon}>MC</div>
             <div>
-              <strong style={styles.logoTitle}>Sistema de Estoque</strong>
-              <span style={styles.logoSubtitle}>Gestão comercial</span>
+              <strong style={styles.logoTitle}>Mesa &amp; Caixa</strong>
+              <span style={styles.logoSubtitle}>solutions dev</span>
             </div>
           </div>
 
           <nav style={styles.menu}>
+            <span style={styles.menuSectionLabel}>NAVEGAÇÃO</span>
             <button
               type="button"
               style={styles.menuButton}
               onClick={() => onNavegar("dashboard")}
             >
-              <span>▦</span>
+              <span style={styles.menuIcon}>▦</span>
               Dashboard
             </button>
             <button
@@ -257,7 +304,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
               style={styles.menuButton}
               onClick={() => onNavegar("produtos")}
             >
-              <span>📦</span>
+              <span style={styles.menuIcon}>◈</span>
               Produtos
             </button>
             <button
@@ -265,7 +312,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
               style={styles.menuButton}
               onClick={() => onNavegar("vendas")}
             >
-              <span>🛒</span>
+              <span style={styles.menuIcon}>▣</span>
               Caixa / Vendas
             </button>
             <button
@@ -273,16 +320,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
               style={styles.menuButton}
               onClick={() => onNavegar("movimentacoes")}
             >
-              <span>↕</span>
+              <span style={styles.menuIcon}>↕</span>
               Movimentações
             </button>
           </nav>
 
           <div style={styles.userArea}>
-            <div style={styles.userAvatar}>U</div>
+            <div style={styles.userAvatar}>AD</div>
             <div>
-              <span style={styles.userLabel}>Usuário conectado</span>
-              <strong style={styles.userId}>ID: {userId || "-"}</strong>
+              <span style={styles.userLabel}>Administrador</span>
+              <strong style={styles.userId}>Usuário ID {userId || "-"}</strong>
             </div>
           </div>
         </aside>
@@ -329,16 +376,17 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
     <div style={styles.layout}>
       <aside style={styles.sidebar}>
         <div style={styles.logoArea}>
-          <div style={styles.logoIcon}>📦</div>
+          <div style={styles.logoIcon}>MC</div>
 
           <div>
-            <strong style={styles.logoTitle}>Sistema de Estoque</strong>
+            <strong style={styles.logoTitle}>Mesa &amp; Caixa</strong>
 
-            <span style={styles.logoSubtitle}>Gestão comercial</span>
+            <span style={styles.logoSubtitle}>solutions dev</span>
           </div>
         </div>
 
         <nav style={styles.menu}>
+          <span style={styles.menuSectionLabel}>NAVEGAÇÃO</span>
           <button
             type="button"
             style={{
@@ -347,7 +395,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
             }}
             onClick={() => onNavegar("dashboard")}
           >
-            <span>▦</span>
+            <span style={styles.menuIcon}>▦</span>
             Dashboard
           </button>
 
@@ -356,7 +404,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
             style={styles.menuButton}
             onClick={() => onNavegar("produtos")}
           >
-            <span>📦</span>
+            <span style={styles.menuIcon}>◈</span>
             Produtos
           </button>
 
@@ -365,7 +413,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
             style={styles.menuButton}
             onClick={() => onNavegar("vendas")}
           >
-            <span>🛒</span>
+            <span style={styles.menuIcon}>▣</span>
             Caixa / Vendas
           </button>
 
@@ -374,18 +422,19 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
             style={styles.menuButton}
             onClick={() => onNavegar("movimentacoes")}
           >
-            <span>↕</span>
+            <span style={styles.menuIcon}>↕</span>
             Movimentações
           </button>
+
         </nav>
 
         <div style={styles.userArea}>
-          <div style={styles.userAvatar}>U</div>
+          <div style={styles.userAvatar}>AD</div>
 
           <div>
-            <span style={styles.userLabel}>Usuário conectado</span>
+            <span style={styles.userLabel}>Administrador</span>
 
-            <strong style={styles.userId}>ID: {userId || "-"}</strong>
+            <strong style={styles.userId}>Usuário ID {userId || "-"}</strong>
           </div>
         </div>
       </aside>
@@ -434,6 +483,66 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
             </button>
           </div>
         </header>
+
+        <section style={styles.paymentToolbar} aria-label="Resumo de recebimentos">
+          <div style={styles.paymentToolbarTitle}>
+            <span style={styles.paymentToolbarIcon}>$</span>
+            <span>Recebimentos</span>
+          </div>
+
+          <select
+            aria-label="Período dos recebimentos"
+            value={periodoResumo}
+            onChange={(event) =>
+              setPeriodoResumo(
+                event.target.value as "DIA" | "SEMANA" | "MES",
+              )
+            }
+            disabled={carregandoResumoPagamento}
+            style={styles.paymentToolbarSelect}
+          >
+            <option value="DIA">Hoje</option>
+            <option value="SEMANA">Esta semana</option>
+            <option value="MES">Este mês</option>
+          </select>
+
+          <select
+            aria-label="Forma de pagamento dos recebimentos"
+            value={formaPagamentoResumo}
+            onChange={(event) =>
+              setFormaPagamentoResumo(event.target.value as FormaPagamento)
+            }
+            disabled={carregandoResumoPagamento}
+            style={styles.paymentToolbarSelect}
+          >
+            <option value="DINHEIRO">Dinheiro</option>
+            <option value="PIX">Pix</option>
+            <option value="CARTAO_CREDITO">Cartão de crédito</option>
+            <option value="CARTAO_DEBITO">Cartão de débito</option>
+          </select>
+
+          <button
+            type="button"
+            style={styles.paymentToolbarButton}
+            onClick={consultarResumoFormaPagamento}
+            disabled={carregandoResumoPagamento}
+          >
+            {carregandoResumoPagamento ? "Consultando..." : "Ver resumo"}
+          </button>
+
+          {erroResumoPagamento ? (
+            <span style={styles.paymentToolbarError}>{erroResumoPagamento}</span>
+          ) : resumoPagamentoAtual ? (
+            <span style={styles.paymentToolbarResult}>
+              {formatarMoeda(Number(resumoPagamentoAtual.valorFinal || 0))}
+              <small style={styles["paymentToolbarResult small"]}>
+                {Number(resumoPagamentoAtual.quantidadeVendas || 0)} venda(s)
+              </small>
+            </span>
+          ) : (
+            <span style={styles.paymentToolbarHint}>Consulte por período</span>
+          )}
+        </section>
 
         {erro && (
           <div style={styles.warning}>
@@ -484,34 +593,6 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
 
                 <span style={styles.cardDescription}>
                   Total recebido no período
-                </span>
-              </div>
-
-              <div
-                style={{
-                  ...styles.card,
-                  ...styles.cardGreen,
-                }}
-              >
-                <div style={styles.cardTop}>
-                  <span style={styles.cardLabel}>
-                    FATURAMENTO{" "}
-                    {periodo === "DIA"
-                      ? "DIÁRIO"
-                      : periodo === "SEMANA"
-                        ? "SEMANAL"
-                        : "MENSAL"}
-                  </span>
-
-                  <span style={styles.cardIcon}>◉</span>
-                </div>
-
-                <strong style={styles.cardValue}>
-                  {formatarMoeda(totalVendasPeriodo)}
-                </strong>
-
-                <span style={styles.cardDescription}>
-                  Faturamento do período selecionado
                 </span>
               </div>
 
@@ -830,7 +911,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
 
   sidebar: {
-    width: "246px",
+    width: "232px",
     minHeight: "100vh",
     display: "flex",
     flexDirection: "column",
@@ -842,25 +923,30 @@ const styles: Record<string, React.CSSProperties> = {
     display: "flex",
     alignItems: "center",
     gap: "12px",
-    padding: "26px 22px",
-    borderBottom: "1px solid rgba(255,255,255,0.08)",
+    padding: "22px 18px",
+    borderBottom: "1px solid rgba(148,163,184,0.12)",
   },
 
   logoIcon: {
-    width: "34px",
-    height: "34px",
+    width: "36px",
+    height: "36px",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: "10px",
-    backgroundColor: "#2563eb",
-    fontSize: "17px",
+    borderRadius: "11px",
+    background: "linear-gradient(135deg, #2563eb, #4f46e5)",
+    color: "#ffffff",
+    fontSize: "11px",
+    fontWeight: 900,
+    letterSpacing: "-0.5px",
+    boxShadow: "0 7px 16px rgba(37,99,235,0.28)",
   },
 
   logoTitle: {
     display: "block",
-    fontSize: "14px",
-    letterSpacing: "-0.2px",
+    fontSize: "13px",
+    fontWeight: 800,
+    letterSpacing: "-0.3px",
   },
 
   logoSubtitle: {
@@ -873,52 +959,75 @@ const styles: Record<string, React.CSSProperties> = {
   menu: {
     display: "flex",
     flexDirection: "column",
-    gap: "7px",
-    padding: "24px 12px",
+    gap: "5px",
+    padding: "22px 11px",
+  },
+
+  menuSectionLabel: {
+    margin: "0 11px 8px",
+    color: "#64748b",
+    fontSize: "9px",
+    fontWeight: 800,
+    letterSpacing: "1.4px",
   },
 
   menuButton: {
     display: "flex",
     alignItems: "center",
-    gap: "12px",
+    gap: "10px",
     width: "100%",
-    padding: "13px 14px",
+    padding: "11px 12px",
     border: "none",
-    borderRadius: "9px",
+    borderRadius: "8px",
     backgroundColor: "transparent",
     color: "#aab5ce",
-    fontSize: "13px",
-    fontWeight: 600,
+    fontSize: "12px",
+    fontWeight: 700,
     textAlign: "left",
     cursor: "pointer",
   },
 
   menuButtonAtivo: {
-    backgroundColor: "#2563eb",
+    borderLeft: "3px solid #60a5fa",
+    paddingLeft: "9px",
+    backgroundColor: "#173b82",
     color: "#ffffff",
-    boxShadow: "0 8px 20px rgba(37,99,235,0.25)",
+    boxShadow: "0 7px 16px rgba(15,23,42,0.22)",
+  },
+
+  menuIcon: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "21px",
+    height: "21px",
+    flexShrink: 0,
+    borderRadius: "6px",
+    color: "#94a3b8",
+    fontSize: "12px",
+    fontWeight: 800,
   },
 
   userArea: {
     display: "flex",
     alignItems: "center",
-    gap: "10px",
+    gap: "9px",
     marginTop: "auto",
-    padding: "18px",
-    borderTop: "1px solid rgba(255,255,255,0.08)",
+    padding: "15px 16px",
+    borderTop: "1px solid rgba(148,163,184,0.12)",
   },
 
   userAvatar: {
-    width: "34px",
-    height: "34px",
+    width: "35px",
+    height: "35px",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     borderRadius: "50%",
-    backgroundColor: "#1d4ed8",
+    background: "linear-gradient(135deg, #2563eb, #4f46e5)",
     color: "#ffffff",
-    fontSize: "13px",
-    fontWeight: 700,
+    fontSize: "10px",
+    fontWeight: 800,
   },
 
   userLabel: {
@@ -1077,10 +1186,6 @@ const styles: Record<string, React.CSSProperties> = {
     background: "linear-gradient(135deg, #2563eb, #1d4ed8)",
   },
 
-  cardGreen: {
-    background: "linear-gradient(135deg, #059669, #047857)",
-  },
-
   cardPurple: {
     background: "linear-gradient(135deg, #7c3aed, #6d28d9)",
   },
@@ -1131,13 +1236,267 @@ const styles: Record<string, React.CSSProperties> = {
   columns: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-    gap: "22px",
+    gap: "16px",
+    marginBottom: "16px",
+  },
+
+  paymentToolbar: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: "8px",
     marginBottom: "22px",
+    padding: "9px 11px",
+    border: "1px solid #e2e8f0",
+    borderRadius: "11px",
+    backgroundColor: "rgba(255,255,255,0.78)",
+    boxShadow: "0 3px 12px rgba(15,23,42,0.03)",
+  },
+
+  paymentToolbarTitle: {
+    display: "flex",
+    alignItems: "center",
+    gap: "7px",
+    marginRight: "4px",
+    color: "#334155",
+    fontSize: "12px",
+    fontWeight: 800,
+  },
+
+  paymentToolbarIcon: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "23px",
+    height: "23px",
+    borderRadius: "7px",
+    backgroundColor: "#eff6ff",
+    color: "#2563eb",
+    fontSize: "12px",
+    fontWeight: 800,
+  },
+
+  paymentToolbarSelect: {
+    height: "32px",
+    padding: "0 9px",
+    border: "1px solid #e2e8f0",
+    borderRadius: "7px",
+    outline: "none",
+    backgroundColor: "#ffffff",
+    color: "#475569",
+    fontSize: "11px",
+    fontWeight: 600,
+    cursor: "pointer",
+  },
+
+  paymentToolbarButton: {
+    height: "32px",
+    padding: "0 12px",
+    border: "none",
+    borderRadius: "7px",
+    backgroundColor: "#eff6ff",
+    color: "#1d4ed8",
+    fontSize: "11px",
+    fontWeight: 800,
+    cursor: "pointer",
+  },
+
+  paymentToolbarHint: {
+    marginLeft: "auto",
+    color: "#94a3b8",
+    fontSize: "11px",
+  },
+
+  paymentToolbarResult: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "7px",
+    marginLeft: "auto",
+    color: "#1d4ed8",
+    fontSize: "12px",
+    fontWeight: 800,
+  },
+
+  "paymentToolbarResult small": {
+    color: "#64748b",
+    fontSize: "10px",
+    fontWeight: 600,
+  },
+
+  paymentToolbarError: {
+    marginLeft: "auto",
+    color: "#b91c1c",
+    fontSize: "11px",
+  },
+
+  paymentSummaryPanel: {
+    marginBottom: "22px",
+    padding: "24px",
+    border: "1px solid #bfdbfe",
+    borderRadius: "16px",
+    background: "linear-gradient(135deg, #ffffff 0%, #eff6ff 100%)",
+    boxShadow: "0 8px 24px rgba(37,99,235,0.08)",
+  },
+
+  paymentSummaryHeader: {
+    display: "flex",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: "16px",
+    marginBottom: "20px",
+  },
+
+  paymentSummaryHeading: {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: "13px",
+  },
+
+  paymentSummaryIcon: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "42px",
+    height: "42px",
+    flexShrink: 0,
+    borderRadius: "12px",
+    background: "linear-gradient(135deg, #2563eb, #4f46e5)",
+    color: "#ffffff",
+    fontSize: "20px",
+    fontWeight: 800,
+    boxShadow: "0 7px 15px rgba(37,99,235,0.22)",
+  },
+
+  paymentSummaryEyebrow: {
+    display: "block",
+    marginBottom: "5px",
+    color: "#2563eb",
+    fontSize: "10px",
+    fontWeight: 800,
+    letterSpacing: "1.2px",
+  },
+
+  paymentSummaryHint: {
+    padding: "7px 10px",
+    borderRadius: "20px",
+    backgroundColor: "#dbeafe",
+    color: "#1d4ed8",
+    fontSize: "11px",
+    fontWeight: 800,
+    whiteSpace: "nowrap",
+  },
+
+  paymentSummaryControls: {
+    display: "grid",
+    gridTemplateColumns: "minmax(150px, 0.8fr) minmax(190px, 1fr) auto",
+    alignItems: "end",
+    gap: "12px",
+  },
+
+  paymentField: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "6px",
+  },
+
+  paymentFieldLabel: {
+    color: "#475569",
+    fontSize: "11px",
+    fontWeight: 800,
+  },
+
+  paymentSelect: {
+    width: "100%",
+    minHeight: "42px",
+    padding: "0 12px",
+    border: "1px solid #cbd5e1",
+    borderRadius: "9px",
+    outline: "none",
+    backgroundColor: "#ffffff",
+    color: "#1e293b",
+    fontSize: "13px",
+    fontWeight: 600,
+  },
+
+  paymentQueryButton: {
+    minHeight: "42px",
+    padding: "0 17px",
+    border: "none",
+    borderRadius: "9px",
+    background: "linear-gradient(135deg, #2563eb, #4f46e5)",
+    color: "#ffffff",
+    fontSize: "12px",
+    fontWeight: 800,
+    cursor: "pointer",
+    boxShadow: "0 7px 15px rgba(37,99,235,0.2)",
+  },
+
+  paymentResult: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "18px",
+    marginTop: "20px",
+    padding: "16px 18px",
+    border: "1px solid #bfdbfe",
+    borderRadius: "11px",
+    backgroundColor: "rgba(255,255,255,0.82)",
+  },
+
+  paymentResultLabel: {
+    display: "block",
+    marginBottom: "4px",
+    color: "#64748b",
+    fontSize: "11px",
+    fontWeight: 700,
+  },
+
+  paymentResultValue: {
+    display: "block",
+    color: "#1d4ed8",
+    fontSize: "25px",
+    letterSpacing: "-0.5px",
+  },
+
+  paymentResultMeta: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    gap: "4px",
+    color: "#334155",
+    fontSize: "12px",
+    fontWeight: 800,
+  },
+
+  "paymentResultMeta span": {
+    color: "#64748b",
+    fontSize: "11px",
+    fontWeight: 600,
+  },
+
+  paymentEmpty: {
+    marginTop: "17px",
+    padding: "13px",
+    borderRadius: "9px",
+    backgroundColor: "rgba(255,255,255,0.7)",
+    color: "#64748b",
+    fontSize: "12px",
+    textAlign: "center",
+  },
+
+  paymentError: {
+    marginTop: "17px",
+    padding: "12px 14px",
+    border: "1px solid #fecaca",
+    borderRadius: "9px",
+    backgroundColor: "#fef2f2",
+    color: "#b91c1c",
+    fontSize: "12px",
   },
 
   panel: {
-    marginBottom: "22px",
-    padding: "22px",
+    marginBottom: "16px",
+    padding: "17px",
     border: "1px solid #e2e8f0",
     borderRadius: "14px",
     backgroundColor: "#ffffff",
@@ -1149,7 +1508,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: "12px",
-    marginBottom: "21px",
+    marginBottom: "13px",
   },
 
   panelTitle: {
@@ -1192,7 +1551,7 @@ const styles: Record<string, React.CSSProperties> = {
   categoryList: {
     display: "flex",
     flexDirection: "column",
-    gap: "17px",
+    gap: "12px",
   },
 
   categoryRow: {
@@ -1245,7 +1604,7 @@ const styles: Record<string, React.CSSProperties> = {
   productList: {
     display: "flex",
     flexDirection: "column",
-    gap: "14px",
+    gap: "10px",
   },
 
   productRow: {
@@ -1292,7 +1651,7 @@ const styles: Record<string, React.CSSProperties> = {
   lowStockGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-    gap: "12px",
+    gap: "9px",
   },
 
   lowStockItem: {
@@ -1300,7 +1659,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: "center",
     justifyContent: "space-between",
     gap: "12px",
-    padding: "14px",
+    padding: "10px 12px",
     border: "1px solid #fed7aa",
     borderRadius: "10px",
     backgroundColor: "#fffaf5",
@@ -1328,14 +1687,14 @@ const styles: Record<string, React.CSSProperties> = {
   differenceList: {
     display: "flex",
     flexDirection: "column",
-    gap: "12px",
+    gap: "9px",
   },
 
   differenceRow: {
     display: "flex",
     alignItems: "center",
-    gap: "14px",
-    padding: "14px",
+    gap: "11px",
+    padding: "10px 12px",
     border: "1px solid #e2e8f0",
     borderRadius: "10px",
     backgroundColor: "#f8fafc",
@@ -1473,10 +1832,12 @@ const styles: Record<string, React.CSSProperties> = {
 
   emptyState: {
     display: "flex",
-    flexDirection: "column",
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    minHeight: "135px",
+    gap: "10px",
+    minHeight: "54px",
+    padding: "7px 0",
     color: "#94a3b8",
     textAlign: "center",
     fontSize: "13px",
@@ -1486,13 +1847,13 @@ const styles: Record<string, React.CSSProperties> = {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    width: "34px",
-    height: "34px",
-    marginBottom: "8px",
+    width: "28px",
+    height: "28px",
+    marginBottom: 0,
     borderRadius: "50%",
     backgroundColor: "#f1f5f9",
     color: "#64748b",
-    fontSize: "18px",
+    fontSize: "15px",
     fontWeight: 800,
   },
 };

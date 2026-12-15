@@ -26,13 +26,20 @@ interface Mensagem {
 }
 
 const categorias = [
-  "HIGIENIE",
-  "ALIMENTOS",
+  "COMIDAS",
+  "CIGARROS",
   "BEBIDAS",
-  "LIMPEZA",
-  "AÇOUGUE",
-  "FRUTAS",
-];
+  "GOMAS",
+  "JOGOS",
+] as const;
+
+const nomesCategorias: Record<(typeof categorias)[number], string> = {
+  COMIDAS: "Comidas",
+  CIGARROS: "Cigarros",
+  BEBIDAS: "Bebidas",
+  GOMAS: "Gomas",
+  JOGOS: "Jogos",
+};
 
 const tiposVenda: Array<"UNIDADE" | "PESO"> = ["UNIDADE", "PESO"];
 
@@ -51,7 +58,7 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
   const [marca, setMarca] = useState("");
   const [quantidade, setQuantidade] = useState<number | "">("");
   const [valor, setValor] = useState<number | "">("");
-  const [categoria, setCategoria] = useState("ALIMENTOS");
+  const [categoria, setCategoria] = useState<string>(categorias[0]);
   const [tipoVenda, setTipoVenda] = useState<"UNIDADE" | "PESO">("UNIDADE");
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [mensagem, setMensagem] = useState<Mensagem | null>(null);
@@ -73,8 +80,7 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
 
     try {
       const endpoint =
-        `/returnProdutos?userId=${encodeURIComponent(userId)}` +
-        `&busca=${encodeURIComponent(termoBusca)}`;
+        `/returnProdutos?busca=${encodeURIComponent(termoBusca)}`;
 
       const lista = await api.get<Produto[]>(endpoint);
       setProdutos(Array.isArray(lista) ? lista : []);
@@ -118,7 +124,7 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
     setMarca("");
     setQuantidade("");
     setValor("");
-    setCategoria("ALIMENTOS");
+    setCategoria(categorias[0]);
     setTipoVenda("UNIDADE");
   }
 
@@ -214,7 +220,7 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
       };
 
       if (editandoId !== null) {
-        await api.put(`/updateProduto/${encodeURIComponent(userId)}`, {
+        await api.put("/updateProduto", {
           id: editandoId,
           ...dadosProduto,
         });
@@ -222,7 +228,7 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
         exibirMensagem("Produto atualizado com sucesso!");
       } else {
         await api.post(
-          `/createProduct/?userId=${encodeURIComponent(userId)}`,
+          "/createProduct",
           dadosProduto,
         );
 
@@ -255,7 +261,7 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
     setMarca(produto.marca || "");
     setQuantidade(produto.quantidade ?? "");
     setValor(produto.valor ?? "");
-    setCategoria(produto.categoria || "ALIMENTOS");
+    setCategoria(produto.categoria || categorias[0]);
     setTipoVenda(produto.tipoVenda || "UNIDADE");
 
     window.scrollTo({
@@ -283,8 +289,7 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
 
     try {
       await api.delete(
-        `/deleteproduto/${encodeURIComponent(produtoId)}` +
-          `?userId=${encodeURIComponent(userId)}`,
+        `/deleteproduto/${encodeURIComponent(produtoId)}`,
       );
 
       exibirMensagem("Produto excluído com sucesso!");
@@ -303,6 +308,7 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
   }
 
   function handleLogout() {
+    localStorage.removeItem("token");
     localStorage.removeItem("userId");
     localStorage.removeItem("usuarioLogado");
 
@@ -329,38 +335,61 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
     return (
       <div style={styles.page}>
         <aside style={styles.sidebar}>
-          <div>
-            <div style={styles.brand}>
-              <div style={styles.logoIcon}>📦</div>
-              <div>
-                <strong style={styles.brandTitle}>Sistema de Estoque</strong>
-                <span style={styles.brandSubtitle}>Gestão comercial</span>
-              </div>
-            </div>
+          <div style={styles.logoArea}>
+  <div style={styles.logoIcon}>MC</div>
+  <div>
+    <strong style={styles.logoTitle}>Mesa &amp; Caixa</strong>
+    <span style={styles.logoSubtitle}>solutions dev</span>
+  </div>
+</div>
 
-            <nav style={styles.navigation}>
-              <button type="button" onClick={() => handleNavegar("dashboard")} style={styles.navButton}>
-                <span>▦</span> Dashboard
-              </button>
-              <button type="button" onClick={() => handleNavegar("produtos")} style={styles.navButton}>
-                <span>📦</span> Produtos
-              </button>
-              <button type="button" onClick={() => handleNavegar("vendas")} style={styles.navButton}>
-                <span>🛒</span> Caixa / Vendas
-              </button>
-              <button type="button" onClick={() => handleNavegar("movimentacoes")} style={styles.navButton}>
-                <span>↕</span> Movimentações
-              </button>
-            </nav>
-          </div>
+<nav style={styles.menu}>
+  <span style={styles.menuSectionLabel}>NAVEGAÇÃO</span>
+  <button
+    type="button"
+    onClick={() => handleNavegar("dashboard")}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>▦</span>
+    Dashboard
+  </button>
 
-          <div style={styles.sidebarUser}>
-            <div style={styles.avatar}>U</div>
-            <div>
-              <strong style={styles.sidebarUserName}>Usuário conectado</strong>
-              <span style={styles.sidebarUserType}>ID {userId}</span>
-            </div>
-          </div>
+  <button
+    type="button"
+    onClick={() => handleNavegar("produtos")}
+    style={{ ...styles.menuButton, ...styles.menuButtonAtivo }}
+  >
+    <span style={styles.menuIcon}>◈</span>
+    Produtos
+  </button>
+
+  <button
+    type="button"
+    onClick={() => handleNavegar("vendas")}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>▣</span>
+    Caixa / Vendas
+  </button>
+
+  <button
+    type="button"
+    onClick={() => handleNavegar("movimentacoes")}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>↕</span>
+    Movimentações
+  </button>
+
+</nav>
+
+          <div style={styles.userArea}>
+  <div style={styles.userAvatar}>AD</div>
+  <div>
+    <span style={styles.userLabel}>Administrador</span>
+    <strong style={styles.userId}>Usuário ID {userId || "-"}</strong>
+  </div>
+</div>
         </aside>
 
         <div style={styles.mainArea}>
@@ -402,62 +431,61 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
   return (
     <div style={styles.page}>
       <aside style={styles.sidebar}>
-        <div>
-          <div style={styles.brand}>
-            <div style={styles.logoIcon}>📦</div>
-            <div>
-              <strong style={styles.brandTitle}>Sistema de Estoque</strong>
-              <span style={styles.brandSubtitle}>Gestão comercial</span>
-            </div>
-          </div>
+        <div style={styles.logoArea}>
+  <div style={styles.logoIcon}>MC</div>
+  <div>
+    <strong style={styles.logoTitle}>Mesa &amp; Caixa</strong>
+    <span style={styles.logoSubtitle}>solutions dev</span>
+  </div>
+</div>
 
-          <nav style={styles.navigation}>
-            <button
-              type="button"
-              onClick={() => handleNavegar("dashboard")}
-              style={styles.navButton}
-            >
-              <span>▦</span> Dashboard
-            </button>
+<nav style={styles.menu}>
+  <span style={styles.menuSectionLabel}>NAVEGAÇÃO</span>
+  <button
+    type="button"
+    onClick={() => handleNavegar("dashboard")}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>▦</span>
+    Dashboard
+  </button>
 
-            <button
-              type="button"
-              onClick={() => handleNavegar("produtos")}
-              style={{
-                ...styles.navButton,
-                ...styles.navButtonActive,
-              }}
-            >
-              <span>📦</span> Produtos
-            </button>
+  <button
+    type="button"
+    onClick={() => handleNavegar("produtos")}
+    style={{ ...styles.menuButton, ...styles.menuButtonAtivo }}
+  >
+    <span style={styles.menuIcon}>◈</span>
+    Produtos
+  </button>
 
-            <button
-              type="button"
-              onClick={() => handleNavegar("vendas")}
-              style={styles.navButton}
-            >
-              <span>🛒</span> Caixa / Vendas
-            </button>
+  <button
+    type="button"
+    onClick={() => handleNavegar("vendas")}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>▣</span>
+    Caixa / Vendas
+  </button>
 
-            <button
-              type="button"
-              onClick={() => handleNavegar("movimentacoes")}
-              style={styles.navButton}
-            >
-              <span>↕</span> Movimentações
-            </button>
-          </nav>
-        </div>
+  <button
+    type="button"
+    onClick={() => handleNavegar("movimentacoes")}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>↕</span>
+    Movimentações
+  </button>
 
-        <div style={styles.sidebarUser}>
-          <div style={styles.avatar}>U</div>
-          <div>
-            <strong style={styles.sidebarUserName}>Usuário conectado</strong>
-            <span style={styles.sidebarUserType}>
-              Controle de estoque · ID {userId}
-            </span>
-          </div>
-        </div>
+</nav>
+
+        <div style={styles.userArea}>
+  <div style={styles.userAvatar}>AD</div>
+  <div>
+    <span style={styles.userLabel}>Administrador</span>
+    <strong style={styles.userId}>Usuário ID {userId || "-"}</strong>
+  </div>
+</div>
       </aside>
 
       <div style={styles.mainArea}>
@@ -682,7 +710,7 @@ export function Produtos({ onNavegar, onLogout }: ProdutosProps) {
                   >
                     {categorias.map((item) => (
                       <option key={item} value={item}>
-                        {item}
+                        {nomesCategorias[item]}
                       </option>
                     ))}
                   </select>
@@ -852,112 +880,139 @@ const styles: Record<string, React.CSSProperties> = {
     fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
   },
 
+
   sidebar: {
-    width: "246px",
+    width: "232px",
     minHeight: "100vh",
     display: "flex",
     flexDirection: "column",
-    justifyContent: "space-between",
     backgroundColor: "#0b122b",
     color: "#ffffff",
-    boxSizing: "border-box",
   },
 
-  brand: {
+  logoArea: {
     display: "flex",
     alignItems: "center",
     gap: "12px",
-    padding: "26px 22px",
-    borderBottom: "1px solid rgba(255,255,255,0.08)",
+    padding: "22px 18px",
+    borderBottom: "1px solid rgba(148,163,184,0.12)",
   },
 
   logoIcon: {
-    width: "34px",
-    height: "34px",
+    width: "36px",
+    height: "36px",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: "10px",
-    backgroundColor: "#2563eb",
-    fontSize: "17px",
-  },
-
-  brandTitle: {
-    display: "block",
+    borderRadius: "11px",
+    background: "linear-gradient(135deg, #2563eb, #4f46e5)",
     color: "#ffffff",
-    fontSize: "14px",
+    fontSize: "11px",
+    fontWeight: 900,
+    letterSpacing: "-0.5px",
+    boxShadow: "0 7px 16px rgba(37,99,235,0.28)",
   },
 
-  brandSubtitle: {
+  logoTitle: {
+    display: "block",
+    fontSize: "13px",
+    fontWeight: 800,
+    letterSpacing: "-0.3px",
+  },
+
+  logoSubtitle: {
     display: "block",
     marginTop: "3px",
     color: "#94a3b8",
     fontSize: "11px",
   },
 
-  navigation: {
+  menu: {
     display: "flex",
     flexDirection: "column",
-    gap: "7px",
-    padding: "24px 12px",
+    gap: "5px",
+    padding: "22px 11px",
   },
 
-  navButton: {
+  menuSectionLabel: {
+    margin: "0 11px 8px",
+    color: "#64748b",
+    fontSize: "9px",
+    fontWeight: 800,
+    letterSpacing: "1.4px",
+  },
+
+  menuButton: {
     display: "flex",
     alignItems: "center",
-    gap: "12px",
+    gap: "10px",
     width: "100%",
-    padding: "13px 14px",
+    padding: "11px 12px",
     border: "none",
-    borderRadius: "9px",
+    borderRadius: "8px",
     backgroundColor: "transparent",
     color: "#aab5ce",
-    fontSize: "13px",
-    fontWeight: "600",
+    fontSize: "12px",
+    fontWeight: 700,
     textAlign: "left",
     cursor: "pointer",
   },
 
-  navButtonActive: {
-    backgroundColor: "#2563eb",
+  menuButtonAtivo: {
+    borderLeft: "3px solid #60a5fa",
+    paddingLeft: "9px",
+    backgroundColor: "#173b82",
     color: "#ffffff",
-    boxShadow: "0 8px 20px rgba(37,99,235,0.25)",
+    boxShadow: "0 7px 16px rgba(15,23,42,0.22)",
   },
 
-  sidebarUser: {
+  menuIcon: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "21px",
+    height: "21px",
+    flexShrink: 0,
+    borderRadius: "6px",
+    color: "#94a3b8",
+    fontSize: "12px",
+    fontWeight: 800,
+  },
+
+  userArea: {
     display: "flex",
     alignItems: "center",
-    gap: "10px",
-    padding: "18px",
-    borderTop: "1px solid rgba(255,255,255,0.08)",
+    gap: "9px",
+    marginTop: "auto",
+    padding: "15px 16px",
+    borderTop: "1px solid rgba(148,163,184,0.12)",
   },
 
-  avatar: {
-    width: "34px",
-    height: "34px",
+  userAvatar: {
+    width: "35px",
+    height: "35px",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     borderRadius: "50%",
-    backgroundColor: "#1d4ed8",
+    background: "linear-gradient(135deg, #2563eb, #4f46e5)",
     color: "#ffffff",
-    fontSize: "13px",
-    fontWeight: "700",
+    fontSize: "10px",
+    fontWeight: 800,
   },
 
-  sidebarUserName: {
+  userLabel: {
     display: "block",
-    color: "#e2e8f0",
-    fontSize: "12px",
-  },
-
-  sidebarUserType: {
-    display: "block",
-    marginTop: "3px",
     color: "#94a3b8",
     fontSize: "10px",
   },
 
+  userId: {
+    display: "block",
+    marginTop: "3px",
+    color: "#e2e8f0",
+    fontSize: "12px",
+  },
   mainArea: {
     display: "flex",
     flex: 1,

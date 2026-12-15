@@ -39,8 +39,7 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     /*
      * Busca produtos com quantidade menor ou igual ao limite.
      */
-    List<Produto>
-    findByUser_UserIdAndQuantidadeLessThanEqualOrderByQuantidadeAsc(
+    List<Produto> findByUser_UserIdAndQuantidadeLessThanEqualOrderByQuantidadeAsc(
             Long userId,
             BigDecimal limite
     );
@@ -48,8 +47,7 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     /*
      * Busca produtos com uma quantidade específica.
      */
-    List<Produto>
-    findByUser_UserIdAndQuantidadeOrderByQuantidadeAsc(
+    List<Produto> findByUser_UserIdAndQuantidadeOrderByQuantidadeAsc(
             Long userId,
             BigDecimal quantidade
     );

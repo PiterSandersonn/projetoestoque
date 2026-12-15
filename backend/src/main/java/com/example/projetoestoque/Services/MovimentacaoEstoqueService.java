@@ -10,11 +10,9 @@ import org.springframework.stereotype.Service;
 import com.example.projetoestoque.Enum.EnumPeriodo;
 import com.example.projetoestoque.Enum.TipoMovimentacao;
 import com.example.projetoestoque.Enum.TipoUsuarioEnum;
-import com.example.projetoestoque.Models.Funcionario;
 import com.example.projetoestoque.Models.MovimentacaoEstoque;
 import com.example.projetoestoque.Models.Produto;
 import com.example.projetoestoque.Models.User;
-import com.example.projetoestoque.Repository.Funcionariorepository;
 import com.example.projetoestoque.Repository.MovimentacaoRepository;
 import com.example.projetoestoque.Repository.ProdutoRepository;
 
@@ -28,10 +26,6 @@ public class MovimentacaoEstoqueService {
 
      @Autowired 
      private UserService userService;
-
-     @Autowired
-     private Funcionariorepository funcionarioRepository;
-
 
      @Autowired 
      private MovimentacaoRepository movimentacaoRepository;
@@ -84,7 +78,7 @@ public class MovimentacaoEstoqueService {
                 throw new RuntimeException("Valor do produto nao pode ser nulo, nem inferior a zero"+produto.getNome());
             }
 
-            this.produtoService.createProduto(produto, usuario.getId());
+            this.produtoService.createProduto(produto, token);
     }
     }
 
@@ -134,7 +128,7 @@ public class MovimentacaoEstoqueService {
     }
 
     //SAIDA
-    public void saidaEstoque(String token, Long funcionarioId, List<Produto> produtos){
+    public void saidaEstoque(String token, List<Produto> produtos){
         if(token == null ){
             throw new RuntimeException("token nao pode ser nulo.");
         }
@@ -157,6 +151,7 @@ public class MovimentacaoEstoqueService {
                 throw new RuntimeException("Todos os produtos devem possuir um id.");
             }
             Produto item = this.produtoRepository.findById(produto.getId()).orElseThrow(()-> new RuntimeException("Esse produto nao existe no banco de dados: "+ produto.getNome()));
+
             MovimentacaoEstoque novaMovimentacao = new MovimentacaoEstoque();
 
             novaMovimentacao.setProduto(item);
@@ -171,18 +166,9 @@ public class MovimentacaoEstoqueService {
                throw new RuntimeException("A quantidade de produtos no estoque 'e insuficente a quantidade da saida."); 
             }
 
-            String nomeResponsavel = null;
-            
-            if(funcionarioId != null){
-                Funcionario funcionario = this.funcionarioRepository.findById(funcionarioId).orElseThrow(()-> new RuntimeException("Funcionario nao encontrado."));
-                nomeResponsavel = funcionario.getNome();
-            }else{
-                nomeResponsavel = usuario.getName();
-            }
-
             novaMovimentacao.setEstoqueAnterior(item.getQuantidade());
             novaMovimentacao.setEstoquePosterior(item.getQuantidade().subtract(produto.getQuantidade()));
-            novaMovimentacao.setNomeResponsavel(nomeResponsavel);
+            novaMovimentacao.setNomeResponsavel(usuario.getName());
             item.setQuantidade(item.getQuantidade().subtract(produto.getQuantidade()));
             novaMovimentacao.setMovimentacao(TipoMovimentacao.SAIDA_VENDA);
             novaMovimentacao.setDataHora(LocalDateTime.now());
@@ -192,7 +178,7 @@ public class MovimentacaoEstoqueService {
     }
 
     //CANCELAMENTO,
-        public void cancelamentoEstoque(String token, Long funcionarioId, List<Produto> produtos){
+        public void cancelamentoEstoque(String token, List<Produto> produtos){
 
         if(token == null ){
             throw new RuntimeException("token nao pode ser nulo.");
@@ -226,19 +212,10 @@ public class MovimentacaoEstoqueService {
                 throw new RuntimeException("Item cadastrado no banco esta com quantidade nula: "+item.getNome());
             }
 
-            String nomeResponsavel = null;
-
-            if(funcionarioId != null){
-                Funcionario funcionario = this.funcionarioRepository.findById(funcionarioId).orElseThrow(()-> new RuntimeException("Funcionario nao encontrado."));
-                nomeResponsavel = funcionario.getNome();
-            } else{
-                nomeResponsavel = usuario.getName();
-            }
-
 
             novaMovimentacao.setEstoqueAnterior(item.getQuantidade());
             novaMovimentacao.setEstoquePosterior(item.getQuantidade().add(produto.getQuantidade()));
-            novaMovimentacao.setNomeResponsavel(nomeResponsavel);
+            novaMovimentacao.setNomeResponsavel(usuario.getName());
             item.setQuantidade(item.getQuantidade().add(produto.getQuantidade()));
             novaMovimentacao.setMovimentacao(TipoMovimentacao.CANCELAMENTO);
             novaMovimentacao.setDataHora(LocalDateTime.now());
@@ -248,7 +225,7 @@ public class MovimentacaoEstoqueService {
     }
     
     //PERDA,
-    public void perdaEstoque(String token, Long funcionarioId, List<Produto> produtos){
+    public void perdaEstoque(String token, List<Produto> produtos){
         if(token == null){
             throw new RuntimeException("token nao pode ser nulo.");
         }
@@ -285,18 +262,10 @@ public class MovimentacaoEstoqueService {
             if (produto.getQuantidade().compareTo(item.getQuantidade()) > 0) {
                throw new RuntimeException("A quantidade de produtos no estoque 'e insuficente a quantidade da perda. Conte novamente."); 
             }
-            
-            String nomeResponsavel = null;
-            
-            if(funcionarioId != null){
-                Funcionario funcionario = this.funcionarioRepository.findById(funcionarioId).orElseThrow(()-> new RuntimeException("Funcionario nao encontrado."));
-                nomeResponsavel = funcionario.getNome();
-            }else{
-                nomeResponsavel = usuario.getName();
-            }
+
             novaMovimentacao.setEstoqueAnterior(item.getQuantidade());
             novaMovimentacao.setEstoquePosterior(item.getQuantidade().subtract(produto.getQuantidade()));
-            novaMovimentacao.setNomeResponsavel(nomeResponsavel);
+            novaMovimentacao.setNomeResponsavel(usuario.getName());
             item.setQuantidade(item.getQuantidade().subtract(produto.getQuantidade()));
             novaMovimentacao.setMovimentacao(TipoMovimentacao.PERDA);
             novaMovimentacao.setDataHora(LocalDateTime.now());
@@ -306,7 +275,7 @@ public class MovimentacaoEstoqueService {
 
     }
     //DEVOLUCAO
-    public void devolucaoEstoque(String token, Long funcionarioId, List<Produto> produtos){
+    public void devolucaoEstoque(String token, List<Produto> produtos){
         if(token == null ){
             throw new RuntimeException("token nao pode ser nulo.");
         }
@@ -339,18 +308,10 @@ public class MovimentacaoEstoqueService {
                 throw new RuntimeException("Item cadastrado no banco esta com quantidade nula."+item.getNome());
             }
 
-            String nomeResponsavel = null;
-            
-            if(funcionarioId != null){
-                Funcionario funcionario = this.funcionarioRepository.findById(funcionarioId).orElseThrow(()-> new RuntimeException("Funcionario nao encontrado."));
-                nomeResponsavel = funcionario.getNome();
-            }else{
-                nomeResponsavel = usuario.getName();
-            }
 
             novaMovimentacao.setEstoqueAnterior(item.getQuantidade());
             novaMovimentacao.setEstoquePosterior(item.getQuantidade().add(produto.getQuantidade()));
-            novaMovimentacao.setNomeResponsavel(nomeResponsavel);
+            novaMovimentacao.setNomeResponsavel(usuario.getName());
             item.setQuantidade(item.getQuantidade().add(produto.getQuantidade()) );
             novaMovimentacao.setMovimentacao(TipoMovimentacao.DEVOLUCAO);
             novaMovimentacao.setDataHora(LocalDateTime.now());
@@ -375,7 +336,7 @@ public class MovimentacaoEstoqueService {
         } 
         
 
-        return this.movimentacaoRepository.findByFuncionario_FuncionarioIdOrderByDataHoraDesc(userId);
+        return this.movimentacaoRepository.findByUsuario_UserIdOrderByDataHoraDesc(userId);
 
     }
 
@@ -410,7 +371,7 @@ public class MovimentacaoEstoqueService {
                 throw new RuntimeException("Ocorreu um erro ao receber a data.");
         }
 
-        return this.movimentacaoRepository.findByFuncionario_FuncionarioIdAndDataHoraBetweenOrderByDataHoraDesc(usuario.getId(), dataescolhida,LocalDateTime.now());
+        return this.movimentacaoRepository.findByUsuario_UserIdAndDataHoraBetweenOrderByDataHoraDesc(usuario.getId(), dataescolhida,LocalDateTime.now());
     }
 
     public List<MovimentacaoEstoque> retornandoTodasMovimentacoes(String token){
@@ -422,7 +383,7 @@ public class MovimentacaoEstoqueService {
 
         User usuario = this.userService.findBy(userId);
 
-        return this.movimentacaoRepository.findByFuncionario_FuncionarioIdOrderByDataHoraDesc(usuario.getId());
+        return this.movimentacaoRepository.findByUsuario_UserIdOrderByDataHoraDesc(usuario.getId());
 
     }
 

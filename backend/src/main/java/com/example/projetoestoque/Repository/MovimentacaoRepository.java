@@ -11,27 +11,27 @@ public interface MovimentacaoRepository
         extends JpaRepository<MovimentacaoEstoque, Long> {
 
     /*
-     * Busca todas as movimentações realizadas por um funcionário,
+     * Busca todas as movimentações realizadas pelo usuário,
      * ordenando da mais recente para a mais antiga.
      *
      * Caminho dos atributos Java:
      *
      * MovimentacaoEstoque
-     *     -> funcionario
-     *         -> funcionarioId
+     *     -> usuario
+     *         -> userId
      */
     List<MovimentacaoEstoque>
-    findByFuncionario_FuncionarioIdOrderByDataHoraDesc(
-            Long funcionarioId
+    findByUsuario_UserIdOrderByDataHoraDesc(
+            Long userId
     );
 
     /*
-     * Busca as movimentações de um funcionário dentro de um período,
+     * Busca as movimentações do usuário dentro de um período,
      * ordenando da mais recente para a mais antiga.
      */
     List<MovimentacaoEstoque>
-    findByFuncionario_FuncionarioIdAndDataHoraBetweenOrderByDataHoraDesc(
-            Long funcionarioId,
+    findByUsuario_UserIdAndDataHoraBetweenOrderByDataHoraDesc(
+            Long userId,
             LocalDateTime inicio,
             LocalDateTime fim
     );

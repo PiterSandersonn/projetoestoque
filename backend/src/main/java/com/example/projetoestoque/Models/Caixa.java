@@ -46,8 +46,8 @@ public class Caixa {
     @Column(name= "diferenca")
     private BigDecimal diferenca;
 
-    @Column(name = "nome_funcionario", nullable = false)
-    @NotBlank(message = "Nome do funcionario nao pode ser vazio.")
+    @Column(name = "nome_usuario", nullable = false)
+    @NotBlank(message = "Nome do usuario nao pode ser vazio.")
     private String nome;
 
     @Enumerated(EnumType.STRING)
@@ -55,8 +55,8 @@ public class Caixa {
 
     
     @ManyToOne 
-    @JoinColumn(name = "funcionarioId", nullable = false)
-    private Funcionario funcionario;
+    @JoinColumn(name = "usuarioId", nullable = false)
+    private User usuario;
 
     @OneToMany(mappedBy= "caixa")
     @JsonIgnore 
@@ -131,12 +131,12 @@ public class Caixa {
         this.status = status;
     }
 
-    public Funcionario getFuncionario() {
-        return this.funcionario;
+    public User getUsuario() {
+        return this.usuario;
     }
 
-    public void setFuncionario(Funcionario funcionario) {
-        this.funcionario = funcionario;
+    public void setUsuario(User usuario) {
+        this.usuario = usuario;
     }
 
     public List<Venda> getVendas() {
@@ -147,12 +147,12 @@ public class Caixa {
         this.vendas = vendas;
     }
 
-    public String getFuncionarioNome() {
+    public String getNome() {
         return this.nome;
     }
 
-    public void setFuncionarioNome(String funcionario) {
-        this.nome = funcionario;
+    public void setNome(String nome) {
+        this.nome = nome;
     }
 
 

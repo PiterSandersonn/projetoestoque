@@ -4,6 +4,5 @@ public enum FormaPagamentoEnum {
     DINHEIRO,
     PIX,
     CARTAO_CREDITO,
-    CARTAO_DEBITO,
-    CANCELADO
+    CARTAO_DEBITO
 }

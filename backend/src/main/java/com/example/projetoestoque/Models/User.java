@@ -48,11 +48,9 @@ public class User {
 
     @Column(name = "name", nullable= false)
     @NotBlank(message = "Nao pode ser vazio. Coloque o nome que ser ser chamado.")
-    @Size(min= 4, max = 10, message= "Nome deve ter entre 4 e 10 caracteries.")
+    @Size(min= 4, max = 30, message= "Nome deve ter entre 4 e 10 caracteries.")
     private String name;
 
-    @OneToMany(mappedBy = "usuario")
-    private List<Funcionario> funcionarios = new ArrayList<>();
 
 
     public User(){

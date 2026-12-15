@@ -6,7 +6,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.example.projetoestoque.ConfigSenha.JwtService;
 import com.example.projetoestoque.DTOVenda.CategoriasMaisVendidaDTO;
+import com.example.projetoestoque.DTOVenda.DTOResumoFormaPagamento;
 import com.example.projetoestoque.DTOVenda.EstoqueBaixoDTO;
 import com.example.projetoestoque.Models.*;
 import com.example.projetoestoque.ExceptionUserIdError.*;
@@ -34,21 +36,26 @@ public class ServiceDashboardVendas {
     @Autowired 
     private ItemVendaRepository itemVendaRepository;
 
+    @Autowired 
+    private JwtService jwtService;
+
+
 
 
     //total de vendas periodo.
-    public BigDecimal totalVendasPeriodo(Long userId, EnumPeriodo periodo){
-
-        if(userId == null){
-            throw new ExceptionUserId();
+    public BigDecimal totalVendasPeriodo(String authorization, EnumPeriodo periodo){
+        if(authorization == null){
+            throw new RuntimeException("Token nao pode ser nulo.");
         }
+
+        String token = this.jwtService.extrairToken(authorization);
+        Long userId = this.jwtService.extrairUserId(token);
+        User usuario = this.userService.findBy(userId);
+
         
         if (periodo == null) {
             throw new RuntimeException("Periodo nao pode ser nulo.");
         }
-
-
-        User usuario = this.userService.findBy(userId); 
         if(usuario.getTipoUsuario() != TipoUsuarioEnum.ADMIN){
             throw new RuntimeException("Somente administrados tem acesso a esse canal.");
         }
@@ -87,15 +94,20 @@ public class ServiceDashboardVendas {
 
 
     //quantidade de vendas por periodo.
-    public Integer quantidadeVendasPeriodo(Long userId, EnumPeriodo periodo){
-        if(userId == null){
-            throw new ExceptionUserId();
+    public Integer quantidadeVendasPeriodo(String authorization, EnumPeriodo periodo){
+
+        if(authorization == null){
+            throw new RuntimeException("Token nao pode ser nulo.");
         }
+        
+        String token = this.jwtService.extrairToken(authorization);
+        Long userId = this.jwtService.extrairUserId(token);
+        User usuario = this.userService.findBy(userId);
+
+
         if(periodo == null){
             throw new RuntimeException("Periodo nao pode ser nulo.");
         }
-
-        User usuario = this.userService.findBy(userId); 
 
         if(usuario.getTipoUsuario() != TipoUsuarioEnum.ADMIN){
             throw new RuntimeException("Somente administrados tem acesso a esse canal.");
@@ -130,11 +142,15 @@ public class ServiceDashboardVendas {
 
 
     //Categoria mais vendida.
-    public List<CategoriasMaisVendidaDTO> categoriaMaisVendida(Long userId, EnumPeriodo periodo){
-
-        if(userId == null){
-            throw new ExceptionUserId();
+    public List<CategoriasMaisVendidaDTO> categoriaMaisVendida(String authorization, EnumPeriodo periodo){
+        if(authorization == null){
+            throw new RuntimeException("Token nao pode ser nulo.");
         }
+
+        String token = this.jwtService.extrairToken(authorization);
+        Long userId = this.jwtService.extrairUserId(token);
+        User usuario = this.userService.findBy(userId);
+
         if(periodo == null){
             throw new RuntimeException("Periodo nao pode ser nulo.");
         }
@@ -155,8 +171,6 @@ public class ServiceDashboardVendas {
                 throw new RuntimeException("Ocorreun um erro ao receber o periodo.");
         }
 
-        User usuario = this.userService.findBy(userId); 
-
         if(usuario.getTipoUsuario() != TipoUsuarioEnum.ADMIN){
             throw new RuntimeException("Somente administrados tem acesso a esse canal.");
         }
@@ -169,13 +183,20 @@ public class ServiceDashboardVendas {
 
 
     //Produtos com estoque inferio a 5.
-    public List<EstoqueBaixoDTO> produtosEstoqueBaixo(Long userId){
+    public List<EstoqueBaixoDTO> produtosEstoqueBaixo(String authorization){
+
+        if(authorization == null){
+            throw new RuntimeException("Token nao pode ser nulo.");
+        }
+
+        String token = this.jwtService.extrairToken(authorization);
+        Long userId = this.jwtService.extrairUserId(token);
+        User usuario = this.userService.findBy(userId);
+
         if(userId == null){
             throw new ExceptionUserId();
         }
        
-        User usuario = this.userService.findBy(userId); 
-
         if(usuario.getTipoUsuario() != TipoUsuarioEnum.ADMIN){
             throw new RuntimeException("Somente administrados tem acesso a esse canal.");
         }
@@ -193,12 +214,16 @@ public class ServiceDashboardVendas {
     }
 
     //estoque com 0 produtos.
-    public List<EstoqueBaixoDTO> produtosEstoqueZerado(Long userId){
-        if(userId == null){
-            throw new ExceptionUserId();
+    public List<EstoqueBaixoDTO> produtosEstoqueZerado(String authorization){
+        if(authorization == null){
+            throw new RuntimeException("Token nao pode ser nulo.");
         }
 
-        User usuario = this.userService.findBy(userId); // Aqui estamos usando o service pq ele ja tratamos o erro internamente.
+        String token = this.jwtService.extrairToken(authorization);
+        Long userId = this.jwtService.extrairUserId(token);
+        User usuario = this.userService.findBy(userId);
+
+
 
         List<Produto> produtos =  this.produtoRepository.findByUser_UserIdAndQuantidadeOrderByQuantidadeAsc(usuario.getId(), BigDecimal.ZERO);
         List<EstoqueBaixoDTO> listaProdutos = new ArrayList<>();
@@ -209,6 +234,50 @@ public class ServiceDashboardVendas {
         }
 
         return listaProdutos;
+
+    }
+
+    // Failtrar vendas por forma de pagamento.
+
+    public List<DTOResumoFormaPagamento> filtroFormaDePagamentoEPeriodo(String authorization, EnumPeriodo periodo, FormaPagamentoEnum formaPagemento){
+
+        if(periodo == null || formaPagemento == null){
+            throw new RuntimeException("Periodo e forma de pagamento nao podem ser nulos.");
+        }
+
+        if(authorization == null){
+            throw new RuntimeException("token nao pode ser nulo.");
+        }
+
+        String token = this.jwtService.extrairToken(authorization);
+        Long userId = this.jwtService.extrairUserId(token);
+        User usuario = this.userService.findBy(userId);
+
+        LocalDate hoje = LocalDate.now();
+        LocalDate dataInicial;
+        LocalDate dataFinal;
+
+        switch (periodo) {
+            case DIA:
+                dataInicial = hoje;
+                dataFinal = hoje;
+                break;
+            case SEMANA:
+                dataInicial = LocalDate.now().with(DayOfWeek.MONDAY);
+                dataFinal = hoje;
+                break;
+            case MES:
+                dataInicial = LocalDate.now().withDayOfMonth(1);
+                dataFinal = hoje;
+                break;
+            default:
+                throw new RuntimeException("Erro ao calcular periodo.");
+        }
+
+        return this.vendaRepository.resumirVendasPorFormaPagamento(dataInicial, dataFinal, usuario.getId(), formaPagemento, StatusEnum.PAGO);
+
+
+
 
     }
 

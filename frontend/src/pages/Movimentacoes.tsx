@@ -120,6 +120,7 @@ export function Movimentacoes({
   const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
   const [busca, setBusca] = useState('');
   const [filtroTipo, setFiltroTipo] = useState('TODOS');
+  const [periodo, setPeriodo] = useState<'TODOS' | 'DIA' | 'SEMANA' | 'MES'>('TODOS');
   const [carregando, setCarregando] = useState(true);
   const [acessoNegado, setAcessoNegado] = useState(false);
   const [mensagem, setMensagem] = useState<{
@@ -138,16 +139,19 @@ export function Movimentacoes({
     setCarregando(true);
 
     try {
-      const resposta = await api.get<Movimentacao[]>(
-        `/movimentacoes?userId=${encodeURIComponent(userId)}`
-      );
+      const endpoint =
+        periodo === 'TODOS'
+          ? '/todasMovimentacoes'
+          : `/MovimentacoesPorPeriodo/${periodo}`;
+
+      const resposta = await api.get<Movimentacao[]>(endpoint);
 
       setMovimentacoes(obterLista(resposta));
     } catch (error) {
       console.error('Erro ao carregar movimentações:', error);
       setMovimentacoes([]);
       exibirMensagem(
-        'Não foi possível carregar o histórico. Confirme se o endpoint GET /movimentacoes está disponível.',
+        'Não foi possível carregar o histórico de movimentações.',
         true
       );
     } finally {
@@ -179,7 +183,7 @@ export function Movimentacoes({
     }
 
     carregarMovimentacoes();
-  }, [userId]);
+  }, [userId, periodo]);
 
   const movimentacoesFiltradas = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -219,7 +223,9 @@ export function Movimentacoes({
   );
 
   const handleLogout = () => {
-    localStorage.clear();
+    localStorage.removeItem('token');
+    localStorage.removeItem('userId');
+    localStorage.removeItem('usuarioLogado');
     window.location.reload();
   };
 
@@ -229,38 +235,61 @@ export function Movimentacoes({
     return (
       <div style={styles.page}>
         <aside style={styles.sidebar}>
-          <div>
-            <div style={styles.brand}>
-              <div style={styles.logoIcon}>📦</div>
-              <div>
-                <strong style={styles.brandTitle}>Sistema de Estoque</strong>
-                <span style={styles.brandSubtitle}>Gestão comercial</span>
-              </div>
-            </div>
+          <div style={styles.logoArea}>
+  <div style={styles.logoIcon}>MC</div>
+  <div>
+    <strong style={styles.logoTitle}>Mesa &amp; Caixa</strong>
+    <span style={styles.logoSubtitle}>solutions dev</span>
+  </div>
+</div>
 
-            <nav style={styles.navigation}>
-              <button type="button" onClick={() => onNavegar?.('dashboard')} style={styles.navButton}>
-                <span>▦</span> Dashboard
-              </button>
-              <button type="button" onClick={() => onNavegar?.('produtos')} style={styles.navButton}>
-                <span>📦</span> Produtos
-              </button>
-              <button type="button" onClick={() => onNavegar?.('vendas')} style={styles.navButton}>
-                <span>🛒</span> Caixa / Vendas
-              </button>
-              <button type="button" onClick={() => onNavegar?.('movimentacoes')} style={styles.navButton}>
-                <span>↕</span> Movimentações
-              </button>
-            </nav>
-          </div>
+<nav style={styles.menu}>
+  <span style={styles.menuSectionLabel}>NAVEGAÇÃO</span>
+  <button
+    type="button"
+    onClick={() => onNavegar?.('dashboard')}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>▦</span>
+    Dashboard
+  </button>
 
-          <div style={styles.sidebarUser}>
-            <div style={styles.avatar}>U</div>
-            <div>
-              <strong style={styles.userName}>Usuário conectado</strong>
-              <span style={styles.userRole}>ID {userId}</span>
-            </div>
-          </div>
+  <button
+    type="button"
+    onClick={() => onNavegar?.('produtos')}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>◈</span>
+    Produtos
+  </button>
+
+  <button
+    type="button"
+    onClick={() => onNavegar?.('vendas')}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>▣</span>
+    Caixa / Vendas
+  </button>
+
+  <button
+    type="button"
+    onClick={() => onNavegar?.('movimentacoes')}
+    style={{ ...styles.menuButton, ...styles.menuButtonAtivo }}
+  >
+    <span style={styles.menuIcon}>↕</span>
+    Movimentações
+  </button>
+
+</nav>
+
+          <div style={styles.userArea}>
+  <div style={styles.userAvatar}>AD</div>
+  <div>
+    <span style={styles.userLabel}>Administrador</span>
+    <strong style={styles.userId}>Usuário ID {userId || "-"}</strong>
+  </div>
+</div>
         </aside>
 
         <div style={styles.mainArea}>
@@ -305,68 +334,61 @@ export function Movimentacoes({
   return (
     <div style={styles.page}>
       <aside style={styles.sidebar}>
-        <div>
-          <div style={styles.brand}>
-            <div style={styles.logoIcon}>📦</div>
-            <div>
-              <strong style={styles.brandTitle}>
-                Sistema de Estoque
-              </strong>
-              <span style={styles.brandSubtitle}>
-                Gestão comercial
-              </span>
-            </div>
-          </div>
+        <div style={styles.logoArea}>
+  <div style={styles.logoIcon}>MC</div>
+  <div>
+    <strong style={styles.logoTitle}>Mesa &amp; Caixa</strong>
+    <span style={styles.logoSubtitle}>solutions dev</span>
+  </div>
+</div>
 
-          <nav style={styles.navigation}>
-            <button
-              type="button"
-              onClick={() => onNavegar?.('dashboard')}
-              style={styles.navButton}
-            >
-              <span>▦</span> Dashboard
-            </button>
+<nav style={styles.menu}>
+  <span style={styles.menuSectionLabel}>NAVEGAÇÃO</span>
+  <button
+    type="button"
+    onClick={() => onNavegar?.('dashboard')}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>▦</span>
+    Dashboard
+  </button>
 
-            <button
-              type="button"
-              onClick={() => onNavegar?.('produtos')}
-              style={styles.navButton}
-            >
-              <span>📦</span> Produtos
-            </button>
+  <button
+    type="button"
+    onClick={() => onNavegar?.('produtos')}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>◈</span>
+    Produtos
+  </button>
 
-            <button
-              type="button"
-              onClick={() => onNavegar?.('vendas')}
-              style={styles.navButton}
-            >
-              <span>🛒</span> Caixa / Vendas
-            </button>
+  <button
+    type="button"
+    onClick={() => onNavegar?.('vendas')}
+    style={styles.menuButton}
+  >
+    <span style={styles.menuIcon}>▣</span>
+    Caixa / Vendas
+  </button>
 
-            <button
-              type="button"
-              onClick={() => onNavegar?.('movimentacoes')}
-              style={{
-                ...styles.navButton,
-                ...styles.navButtonActive,
-              }}
-            >
-              <span>↕</span> Movimentações
-            </button>
-          </nav>
-        </div>
+  <button
+    type="button"
+    onClick={() => onNavegar?.('movimentacoes')}
+    style={{ ...styles.menuButton, ...styles.menuButtonAtivo }}
+  >
+    <span style={styles.menuIcon}>↕</span>
+    Movimentações
+  </button>
 
-        <div style={styles.sidebarUser}>
-          <div style={styles.avatar}>U</div>
-          <div>
-            <strong style={styles.userName}>
-              Usuário conectado
-            </strong>
-            <span style={styles.userRole}>
-              Controle de estoque · ID {userId}
-            </span>
-          </div>
-        </div>
+</nav>
+
+        <div style={styles.userArea}>
+  <div style={styles.userAvatar}>AD</div>
+  <div>
+    <span style={styles.userLabel}>Administrador</span>
+    <strong style={styles.userId}>Usuário ID {userId || "-"}</strong>
+  </div>
+</div>
       </aside>
 
       <div style={styles.mainArea}>
@@ -466,6 +488,25 @@ export function Movimentacoes({
               </div>
 
               <div style={styles.filters}>
+                <select
+                  value={periodo}
+                  onChange={(event) =>
+                    setPeriodo(
+                      event.target.value as
+                        | 'TODOS'
+                        | 'DIA'
+                        | 'SEMANA'
+                        | 'MES',
+                    )
+                  }
+                  style={styles.filterSelect}
+                >
+                  <option value="TODOS">Todos os períodos</option>
+                  <option value="DIA">Hoje</option>
+                  <option value="SEMANA">Esta semana</option>
+                  <option value="MES">Este mês</option>
+                </select>
+
                 <div style={styles.filterInputWrapper}>
                   <span style={styles.searchIcon}>⌕</span>
                   <input
@@ -644,112 +685,139 @@ const styles: Record<string, React.CSSProperties> = {
     fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
   },
 
+
   sidebar: {
-    width: '246px',
+    width: '232px',
     minHeight: '100vh',
     display: 'flex',
     flexDirection: 'column',
-    justifyContent: 'space-between',
     backgroundColor: '#0b122b',
     color: '#ffffff',
-    boxSizing: 'border-box',
   },
 
-  brand: {
+  logoArea: {
     display: 'flex',
     alignItems: 'center',
     gap: '12px',
-    padding: '26px 22px',
-    borderBottom: '1px solid rgba(255,255,255,0.08)',
+    padding: '22px 18px',
+    borderBottom: '1px solid rgba(148,163,184,0.12)',
   },
 
   logoIcon: {
-    width: '34px',
-    height: '34px',
+    width: '36px',
+    height: '36px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: '10px',
-    backgroundColor: '#2563eb',
-    fontSize: '17px',
-  },
-
-  brandTitle: {
-    display: 'block',
+    borderRadius: '11px',
+    background: 'linear-gradient(135deg, #2563eb, #4f46e5)',
     color: '#ffffff',
-    fontSize: '14px',
+    fontSize: '11px',
+    fontWeight: 900,
+    letterSpacing: '-0.5px',
+    boxShadow: '0 7px 16px rgba(37,99,235,0.28)',
   },
 
-  brandSubtitle: {
+  logoTitle: {
+    display: 'block',
+    fontSize: '13px',
+    fontWeight: 800,
+    letterSpacing: '-0.3px',
+  },
+
+  logoSubtitle: {
     display: 'block',
     marginTop: '3px',
     color: '#94a3b8',
     fontSize: '11px',
   },
 
-  navigation: {
+  menu: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '7px',
-    padding: '24px 12px',
+    gap: '5px',
+    padding: '22px 11px',
   },
 
-  navButton: {
+  menuSectionLabel: {
+    margin: '0 11px 8px',
+    color: '#64748b',
+    fontSize: '9px',
+    fontWeight: 800,
+    letterSpacing: '1.4px',
+  },
+
+  menuButton: {
     display: 'flex',
     alignItems: 'center',
-    gap: '12px',
+    gap: '10px',
     width: '100%',
-    padding: '13px 14px',
+    padding: '11px 12px',
     border: 'none',
-    borderRadius: '9px',
+    borderRadius: '8px',
     backgroundColor: 'transparent',
     color: '#aab5ce',
-    fontSize: '13px',
-    fontWeight: '600',
+    fontSize: '12px',
+    fontWeight: 700,
     textAlign: 'left',
     cursor: 'pointer',
   },
 
-  navButtonActive: {
-    backgroundColor: '#2563eb',
+  menuButtonAtivo: {
+    borderLeft: '3px solid #60a5fa',
+    paddingLeft: '9px',
+    backgroundColor: '#173b82',
     color: '#ffffff',
-    boxShadow: '0 8px 20px rgba(37,99,235,0.25)',
+    boxShadow: '0 7px 16px rgba(15,23,42,0.22)',
   },
 
-  sidebarUser: {
+  menuIcon: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '21px',
+    height: '21px',
+    flexShrink: 0,
+    borderRadius: '6px',
+    color: '#94a3b8',
+    fontSize: '12px',
+    fontWeight: 800,
+  },
+
+  userArea: {
     display: 'flex',
     alignItems: 'center',
-    gap: '10px',
-    padding: '18px',
-    borderTop: '1px solid rgba(255,255,255,0.08)',
+    gap: '9px',
+    marginTop: 'auto',
+    padding: '15px 16px',
+    borderTop: '1px solid rgba(148,163,184,0.12)',
   },
 
-  avatar: {
-    width: '34px',
-    height: '34px',
+  userAvatar: {
+    width: '35px',
+    height: '35px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: '50%',
-    backgroundColor: '#1d4ed8',
+    background: 'linear-gradient(135deg, #2563eb, #4f46e5)',
     color: '#ffffff',
-    fontSize: '13px',
-    fontWeight: '700',
+    fontSize: '10px',
+    fontWeight: 800,
   },
 
-  userName: {
+  userLabel: {
     display: 'block',
-    color: '#e2e8f0',
-    fontSize: '12px',
-  },
-
-  userRole: {
-    display: 'block',
-    marginTop: '3px',
     color: '#94a3b8',
     fontSize: '10px',
   },
 
+  userId: {
+    display: 'block',
+    marginTop: '3px',
+    color: '#e2e8f0',
+    fontSize: '12px',
+  },
   mainArea: {
     display: 'flex',
     flex: 1,

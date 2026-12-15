@@ -19,19 +19,20 @@ interface UsuarioLogado {
 }
 
 function obterUsuarioLogado(): UsuarioLogado | null {
+  const tokenSalvo = localStorage.getItem('token');
   const userIdSalvo = localStorage.getItem('userId');
   const usuarioSalvo = localStorage.getItem('usuarioLogado');
 
-  if (!userIdSalvo || !usuarioSalvo) {
+  if (!tokenSalvo || !userIdSalvo || !usuarioSalvo) {
     return null;
   }
 
   const userId = Number(userIdSalvo);
 
   if (!Number.isInteger(userId) || userId <= 0) {
+    localStorage.removeItem('token');
     localStorage.removeItem('userId');
     localStorage.removeItem('usuarioLogado');
-
     return null;
   }
 
@@ -39,9 +40,9 @@ function obterUsuarioLogado(): UsuarioLogado | null {
     const usuario = JSON.parse(usuarioSalvo);
 
     if (!usuario || Number(usuario.id) !== userId) {
+      localStorage.removeItem('token');
       localStorage.removeItem('userId');
       localStorage.removeItem('usuarioLogado');
-
       return null;
     }
 
@@ -50,36 +51,26 @@ function obterUsuarioLogado(): UsuarioLogado | null {
       id: userId,
     };
   } catch {
+    localStorage.removeItem('token');
     localStorage.removeItem('userId');
     localStorage.removeItem('usuarioLogado');
-
     return null;
   }
 }
 
 export const App: React.FC = () => {
-  const [usuario, setUsuario] =
-    useState<UsuarioLogado | null>(null);
-
-  const [telaAtual, setTelaAtual] =
-    useState<Tela>('dashboard');
-
-  const [carregando, setCarregando] =
-    useState<boolean>(true);
+  const [usuario, setUsuario] = useState<UsuarioLogado | null>(null);
+  const [telaAtual, setTelaAtual] = useState<Tela>('dashboard');
+  const [carregando, setCarregando] = useState<boolean>(true);
 
   useEffect(() => {
     const usuarioSalvo = obterUsuarioLogado();
-
     setUsuario(usuarioSalvo);
     setCarregando(false);
   }, []);
 
   if (carregando) {
-    return (
-      <div style={styles.loadingContainer}>
-        Verificando sessão...
-      </div>
-    );
+    return <div style={styles.loadingContainer}>Verificando sessão...</div>;
   }
 
   if (!usuario) {
@@ -93,29 +84,13 @@ export const App: React.FC = () => {
   return (
     <div style={styles.appContainer}>
       {telaAtual === 'dashboard' ? (
-        <Dashboard
-          onNavegar={(tela: Tela) => {
-            setTelaAtual(tela);
-          }}
-        />
+        <Dashboard onNavegar={setTelaAtual} />
       ) : telaAtual === 'produtos' ? (
-        <Produtos
-          onNavegar={(tela: Tela) => {
-            setTelaAtual(tela);
-          }}
-        />
+        <Produtos onNavegar={setTelaAtual} />
       ) : telaAtual === 'vendas' ? (
-        <Vendas
-          onNavegar={(tela: Tela) => {
-            setTelaAtual(tela);
-          }}
-        />
+        <Vendas onNavegar={setTelaAtual} />
       ) : (
-        <Movimentacoes
-          onNavegar={(tela: Tela) => {
-            setTelaAtual(tela);
-          }}
-        />
+        <Movimentacoes onNavegar={setTelaAtual} />
       )}
     </div>
   );
@@ -127,7 +102,6 @@ const styles: Record<string, React.CSSProperties> = {
     backgroundColor: '#f8fafc',
     fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
   },
-
   loadingContainer: {
     display: 'flex',
     alignItems: 'center',

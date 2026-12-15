@@ -31,8 +31,8 @@ public class MovimentacaoEstoque {
     private LocalDateTime dataHora;
 
     @ManyToOne()
-    @JoinColumn(name= "funcionario")
-    private Funcionario funcionario;
+    @JoinColumn(name= "usuario")
+    private User usuario;
 
     @ManyToOne()
     @JoinColumn(name = "produto_id")
@@ -71,12 +71,12 @@ public class MovimentacaoEstoque {
         this.dataHora = dataHora;
     }
 
-    public Funcionario getFuncionario() {
-        return this.funcionario;
+    public User getUsuario() {
+        return this.usuario;
     }
 
-    public void setFuncionario(Funcionario funcionario) {
-        this.funcionario = funcionario;
+    public void setUsuario(User usuario) {
+        this.usuario = usuario;
     }
 
     public Produto getProduto() {
