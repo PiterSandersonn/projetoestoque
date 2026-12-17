@@ -24,13 +24,11 @@ async function handleResponse<T>(response: Response): Promise<T> {
     return undefined as T;
   }
 
-  const contentType = response.headers.get('content-type');
-
-  if (contentType?.includes('application/json')) {
+  try {
     return JSON.parse(responseText) as T;
+  } catch {
+    return responseText as T;
   }
-
-  return responseText as T;
 }
 
 async function request<T>(
