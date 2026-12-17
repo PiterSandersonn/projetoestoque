@@ -1,6 +1,7 @@
 const BASE_URL = (
-  import.meta.env.VITE_API_URL || 'http://localhost:8080'
-).replace(/\/$/, '');
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? 'http://localhost:8080' : '')
+).replace(/\/+$/, '');
 
 type RequestData = unknown;
 
@@ -15,7 +16,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
     }
 
     throw new Error(
-      responseText || 'Erro ao processar a requisição.'
+      responseText || `Erro na requisição: ${response.status}`
     );
   }
 
@@ -36,10 +37,18 @@ async function request<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
+  if (!BASE_URL) {
+    throw new Error(
+      'URL do backend não configurada. Verifique VITE_API_URL na Vercel.'
+    );
+  }
+
   const token = localStorage.getItem('token');
   const headers = new Headers(options.headers);
 
-  if (!headers.has('Content-Type')) {
+  headers.set('Accept', 'application/json');
+
+  if (options.body !== undefined && options.body !== null) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -47,7 +56,9 @@ async function request<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(`${BASE_URL}${endpoint}`, {
+  const url = `${BASE_URL}/${endpoint.replace(/^\/+/, '')}`;
+
+  const response = await fetch(url, {
     ...options,
     headers,
   });
@@ -57,7 +68,9 @@ async function request<T>(
 
 export const api = {
   async get<T>(endpoint: string): Promise<T> {
-    return request<T>(endpoint, { method: 'GET' });
+    return request<T>(endpoint, {
+      method: 'GET',
+    });
   },
 
   async post<T>(endpoint: string, data?: RequestData): Promise<T> {
@@ -82,6 +95,8 @@ export const api = {
   },
 
   async delete<T>(endpoint: string): Promise<T> {
-    return request<T>(endpoint, { method: 'DELETE' });
+    return request<T>(endpoint, {
+      method: 'DELETE',
+    });
   },
 };
