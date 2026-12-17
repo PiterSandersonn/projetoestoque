@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.projetoestoque.Services.CaixaService;
 import com.example.projetoestoque.Services.ServiceDashboardVendas;
-import com.example.projetoestoque.Services.VendaService;
 import com.example.projetoestoque.DTOVenda.CategoriasMaisVendidaDTO;
 import com.example.projetoestoque.DTOVenda.DTOResumoFormaPagamento;
 import com.example.projetoestoque.DTOVenda.EstoqueBaixoDTO;
@@ -33,8 +32,6 @@ public class DashboardControleProdutosController {
     @Autowired 
     private CaixaService caixaService;
 
-    @Autowired 
-    private VendaService vendaService;
 
     //Total vendas hoje.
     @GetMapping("/totalVendaPeriodo/{periodo}")
