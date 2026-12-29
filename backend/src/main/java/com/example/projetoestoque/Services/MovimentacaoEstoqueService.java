@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.example.projetoestoque.Enum.EnumPeriodo;
+import com.example.projetoestoque.Enum.FormaPagamentoEnum;
 import com.example.projetoestoque.Enum.TipoMovimentacao;
 import com.example.projetoestoque.Enum.TipoUsuarioEnum;
 import com.example.projetoestoque.Models.MovimentacaoEstoque;
@@ -128,7 +129,7 @@ public class MovimentacaoEstoqueService {
     }
 
     //SAIDA
-    public void saidaEstoque(String token, List<Produto> produtos){
+    public void saidaEstoque(String token, List<Produto> produtos, FormaPagamentoEnum pagamento){
         if(token == null ){
             throw new RuntimeException("token nao pode ser nulo.");
         }
@@ -172,6 +173,7 @@ public class MovimentacaoEstoqueService {
             item.setQuantidade(item.getQuantidade().subtract(produto.getQuantidade()));
             novaMovimentacao.setMovimentacao(TipoMovimentacao.SAIDA_VENDA);
             novaMovimentacao.setDataHora(LocalDateTime.now());
+            novaMovimentacao.setFormaPagamento(pagamento);
             this.produtoRepository.save(item);
             this.movimentacaoRepository.save(novaMovimentacao);
         }

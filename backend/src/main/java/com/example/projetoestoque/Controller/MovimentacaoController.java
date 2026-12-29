@@ -9,11 +9,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.projetoestoque.ConfigSenha.JwtService;
 import com.example.projetoestoque.DTOVenda.MovimentacaoEstoqueDTO;
 import com.example.projetoestoque.Enum.EnumPeriodo;
+import com.example.projetoestoque.Enum.FormaPagamentoEnum;
 import com.example.projetoestoque.Models.MovimentacaoEstoque;
 import com.example.projetoestoque.Services.MovimentacaoEstoqueService;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -59,10 +61,10 @@ public class MovimentacaoController {
     
     //saida de produtos
     @PostMapping("/saidaProdutos")
-    public ResponseEntity<?> saidaProdutos(@RequestHeader("Authorization") String authorization, @RequestBody MovimentacaoEstoqueDTO dto) {
+    public ResponseEntity<?> saidaProdutos(@RequestHeader("Authorization") String authorization, @RequestBody MovimentacaoEstoqueDTO dto, @RequestParam FormaPagamentoEnum pagamento) {
         try {
             String token = this.jwtService.extrairToken(authorization);
-            this.movimentacaoService.saidaEstoque(token, dto.getProdutos());
+            this.movimentacaoService.saidaEstoque(token, dto.getProdutos(), pagamento);
             return ResponseEntity.ok().body("Saida de produtos ok.");
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body("Ocorreu um erro: "+e.getMessage());

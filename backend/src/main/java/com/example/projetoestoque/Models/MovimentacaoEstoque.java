@@ -3,6 +3,7 @@ package com.example.projetoestoque.Models;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import com.example.projetoestoque.Enum.FormaPagamentoEnum;
 import com.example.projetoestoque.Enum.TipoMovimentacao;
 
 import jakarta.persistence.Column;
@@ -53,6 +54,9 @@ public class MovimentacaoEstoque {
 
     @PositiveOrZero(message = "Estoque posterio deve ser maior ou igual a zero.")
     private BigDecimal estoquePosterior;
+
+    @Enumerated(EnumType.STRING)
+    private FormaPagamentoEnum pagamento;
 
 
     public Long getId() {
@@ -127,6 +131,17 @@ public class MovimentacaoEstoque {
     public void setNomeResponsavel(String nomeResponsavel) {
         this.nomeResponsavel = nomeResponsavel;
     }
+
+
+    public FormaPagamentoEnum getFormaPagamento() {
+        return this.pagamento;
+    }
+
+    public void setFormaPagamento(FormaPagamentoEnum pagamento) {
+        this.pagamento = pagamento;
+    }
+
+    
 
 
 
