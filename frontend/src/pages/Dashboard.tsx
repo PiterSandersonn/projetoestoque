@@ -836,7 +836,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar, onLogout }) => {
                       <div>
                         <strong>{produto.nome}</strong>
 
-                        <span>Estoque atual</span>
+                        <span> Estoque atual</span>
                       </div>
 
                       <strong style={styles.lowStockQuantity}>
