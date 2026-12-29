@@ -5,6 +5,7 @@ type Tela = "dashboard" | "produtos" | "vendas" | "movimentacoes";
 
 interface DashboardProps {
   onNavegar: (tela: Tela) => void;
+  onLogout?: () => void;
 }
 
 interface EstoqueBaixoDTO {
@@ -77,7 +78,7 @@ const formatarDataHora = (valor?: string): string => {
   });
 };
 
-const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
+const Dashboard: React.FC<DashboardProps> = ({ onNavegar, onLogout }) => {
   const [totalVendasPeriodo, setTotalVendasPeriodo] = useState<number>(0);
 
   const [periodo, setPeriodo] = useState<"DIA" | "SEMANA" | "MES">("DIA");
@@ -119,6 +120,18 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
   const [acessoNegado, setAcessoNegado] = useState<boolean>(false);
 
   const userId = localStorage.getItem("userId");
+
+  const handleLogout = () => {
+    if (onLogout) {
+      onLogout();
+      return;
+    }
+
+    localStorage.removeItem("token");
+    localStorage.removeItem("userId");
+    localStorage.removeItem("usuarioLogado");
+    window.location.href = "/";
+  };
 
   const descricaoPeriodo = {
     DIA: "hoje",
@@ -343,6 +356,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
                 Esta área faz parte do controle administrativo do sistema.
               </p>
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              style={styles.logoutButton}
+            >
+              Sair
+            </button>
           </header>
 
           <section style={styles.accessCard}>
@@ -480,6 +500,14 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar }) => {
               disabled={carregando}
             >
               ↻ {carregando ? "Atualizando..." : "Atualizar"}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              style={styles.logoutButton}
+            >
+              Sair
             </button>
           </div>
         </header>
@@ -1119,6 +1147,17 @@ const styles: Record<string, React.CSSProperties> = {
     backgroundColor: "#ffffff",
     color: "#334155",
     fontSize: "13px",
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+
+  logoutButton: {
+    padding: "10px 15px",
+    border: "1px solid #fecaca",
+    borderRadius: "8px",
+    backgroundColor: "#fff1f2",
+    color: "#dc2626",
+    fontSize: "12px",
     fontWeight: 700,
     cursor: "pointer",
   },

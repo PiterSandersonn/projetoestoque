@@ -18,6 +18,12 @@ interface UsuarioLogado {
   tipoUsuario?: string;
 }
 
+function limparDadosDaSessao() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('userId');
+  localStorage.removeItem('usuarioLogado');
+}
+
 function obterUsuarioLogado(): UsuarioLogado | null {
   const tokenSalvo = localStorage.getItem('token');
   const userIdSalvo = localStorage.getItem('userId');
@@ -30,9 +36,7 @@ function obterUsuarioLogado(): UsuarioLogado | null {
   const userId = Number(userIdSalvo);
 
   if (!Number.isInteger(userId) || userId <= 0) {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userId');
-    localStorage.removeItem('usuarioLogado');
+    limparDadosDaSessao();
     return null;
   }
 
@@ -40,9 +44,7 @@ function obterUsuarioLogado(): UsuarioLogado | null {
     const usuario = JSON.parse(usuarioSalvo);
 
     if (!usuario || Number(usuario.id) !== userId) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('userId');
-      localStorage.removeItem('usuarioLogado');
+      limparDadosDaSessao();
       return null;
     }
 
@@ -51,9 +53,7 @@ function obterUsuarioLogado(): UsuarioLogado | null {
       id: userId,
     };
   } catch {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userId');
-    localStorage.removeItem('usuarioLogado');
+    limparDadosDaSessao();
     return null;
   }
 }
@@ -62,11 +62,34 @@ export const App: React.FC = () => {
   const [usuario, setUsuario] = useState<UsuarioLogado | null>(null);
   const [telaAtual, setTelaAtual] = useState<Tela>('dashboard');
   const [carregando, setCarregando] = useState<boolean>(true);
+  const [avisoSessao, setAvisoSessao] = useState('');
+
+  function encerrarSessao() {
+    limparDadosDaSessao();
+    setUsuario(null);
+    setTelaAtual('dashboard');
+    setAvisoSessao('');
+  }
 
   useEffect(() => {
     const usuarioSalvo = obterUsuarioLogado();
     setUsuario(usuarioSalvo);
     setCarregando(false);
+  }, []);
+
+  useEffect(() => {
+    function tratarSessaoExpirada() {
+      limparDadosDaSessao();
+      setUsuario(null);
+      setTelaAtual('dashboard');
+      setAvisoSessao('Sua sessão expirou. Faça login novamente.');
+    }
+
+    window.addEventListener('auth:session-expired', tratarSessaoExpirada);
+
+    return () => {
+      window.removeEventListener('auth:session-expired', tratarSessaoExpirada);
+    };
   }, []);
 
   if (carregando) {
@@ -76,6 +99,11 @@ export const App: React.FC = () => {
   if (!usuario) {
     return (
       <div style={styles.appContainer}>
+        {avisoSessao && (
+          <div role="alert" style={styles.sessionExpired}>
+            {avisoSessao}
+          </div>
+        )}
         <Login />
       </div>
     );
@@ -84,9 +112,9 @@ export const App: React.FC = () => {
   return (
     <div style={styles.appContainer}>
       {telaAtual === 'dashboard' ? (
-        <Dashboard onNavegar={setTelaAtual} />
+        <Dashboard onNavegar={setTelaAtual} onLogout={encerrarSessao} />
       ) : telaAtual === 'produtos' ? (
-        <Produtos onNavegar={setTelaAtual} />
+        <Produtos onNavegar={setTelaAtual} onLogout={encerrarSessao} />
       ) : telaAtual === 'vendas' ? (
         <Vendas onNavegar={setTelaAtual} />
       ) : (
@@ -110,6 +138,17 @@ const styles: Record<string, React.CSSProperties> = {
     color: '#475569',
     backgroundColor: '#f8fafc',
     fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
+  },
+  sessionExpired: {
+    position: 'relative',
+    zIndex: 10,
+    padding: '12px 16px',
+    borderBottom: '1px solid #fed7aa',
+    backgroundColor: '#fff7ed',
+    color: '#9a3412',
+    fontSize: '14px',
+    fontWeight: 600,
+    textAlign: 'center',
   },
 };
 

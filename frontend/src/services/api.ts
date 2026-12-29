@@ -8,13 +8,24 @@ type RequestData = unknown;
 async function handleResponse<T>(response: Response): Promise<T> {
   const responseText = await response.text();
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('userId');
-      localStorage.removeItem('usuarioLogado');
-    }
+  // O backend atual pode devolver 400 para falhas de autenticação porque
+  // algumas exceções RuntimeException são convertidas em Bad Request.
+  const falhaDeToken =
+    response.status === 401 ||
+    (response.status === 400 &&
+      /token|jwt/i.test(responseText) &&
+      /expirad|expired|inv[aá]lid|invalid|compact|malform/i.test(responseText));
 
+  if (falhaDeToken) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('userId');
+    localStorage.removeItem('usuarioLogado');
+
+    window.dispatchEvent(new Event('auth:session-expired'));
+    throw new Error('Sua sessão expirou. Faça login novamente.');
+  }
+
+  if (!response.ok) {
     throw new Error(
       responseText || `Erro na requisição: ${response.status}`
     );
