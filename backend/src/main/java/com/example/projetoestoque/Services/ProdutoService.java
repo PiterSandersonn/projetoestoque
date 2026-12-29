@@ -105,6 +105,7 @@ public class ProdutoService {
         movimentacao.setNomeResponsavel(newUser.getName());;
         movimentacao.setMovimentacao(TipoMovimentacao.CADASTRO);
         movimentacao.setQuantidade(newproduct.getQuantidade());
+        movimentacao.setUsuario(newUser);
         this.movimentacaoRepository.save(movimentacao);
 
         return newproduct;
@@ -235,6 +236,7 @@ public class ProdutoService {
         movimentacao.setNomeResponsavel(newUser.getName());;
         movimentacao.setProduto(produtoSalvo);
         movimentacao.setQuantidade(produtoSalvo.getQuantidade());
+        movimentacao.setUsuario(newUser);
         movimentacaoRepository.save(movimentacao);
         
     }
