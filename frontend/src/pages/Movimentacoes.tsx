@@ -19,6 +19,7 @@ interface Movimentacao {
   estoquePosterior?: number;
   dataHora?: string;
   tipoVenda?: 'UNIDADE' | 'PESO';
+  formaPagamento?: string | null;
 }
 
 interface MovimentacoesProps {
@@ -94,6 +95,19 @@ function formatarData(data?: string): string {
 
 function obterTipoVenda(item: Movimentacao): 'UNIDADE' | 'PESO' {
   return item.produto?.tipoVenda || item.tipoVenda || 'UNIDADE';
+}
+
+function formatarFormaPagamento(forma?: string | null): string {
+  if (!forma) return 'Não informado';
+
+  const formas: Record<string, string> = {
+    DINHEIRO: 'Dinheiro',
+    PIX: 'Pix',
+    CARTAO_CREDITO: 'Cartão de crédito',
+    CARTAO_DEBITO: 'Cartão de débito',
+  };
+
+  return formas[forma] || forma.replaceAll('_', ' ');
 }
 
 function formatarQuantidade(valor: number | undefined, tipoVenda: 'UNIDADE' | 'PESO'): string {
@@ -195,7 +209,7 @@ export function Movimentacoes({
 
       const texto = `${obterNomeProduto(item)} ${obterNomeUsuario(
         item.usuario
-      )} ${tipo}`.toLowerCase();
+      )} ${tipo} ${item.formaPagamento || ''}`.toLowerCase();
 
       return correspondeTipo && (!termo || texto.includes(termo));
     });
@@ -554,6 +568,7 @@ export function Movimentacoes({
                       <th style={styles.tableCell}>DATA / HORA</th>
                       <th style={styles.tableCell}>PRODUTO</th>
                       <th style={styles.tableCell}>TIPO</th>
+                      <th style={styles.tableCell}>PAGAMENTO</th>
                       <th style={styles.tableCell}>QUANTIDADE</th>
                       <th style={styles.tableCell}>ESTOQUE</th>
                       <th style={styles.tableCell}>RESPONSÁVEL</th>
@@ -596,6 +611,12 @@ export function Movimentacoes({
                             >
                               {tipoLabel[tipo] || tipo}
                             </span>
+                          </td>
+
+                          <td style={styles.tableCell}>
+                            {tipo === 'SAIDA_VENDA'
+                              ? formatarFormaPagamento(item.formaPagamento)
+                              : '—'}
                           </td>
 
                           <td
