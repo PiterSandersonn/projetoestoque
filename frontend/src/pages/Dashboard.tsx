@@ -171,9 +171,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar, onLogout }) => {
 
       api.get<number>(`/quantidadeVendasPeriodo/${periodo}`),
 
-      api.get<EstoqueBaixoDTO[]>("/estoqueBaixo"),
-
-      api.get<EstoqueBaixoDTO[]>("/produtosEstoqueVazio"),
+      // Usa a mesma lista de produtos que a tela Produtos e calcula os
+      // indicadores localmente para manter o mesmo critério de estoque.
+      api.get<EstoqueBaixoDTO[]>("/returnProdutos?busca="),
 
       api.get<CategoriasMaisVendidaDTO[]>(
         `/categoriaMaisVendida/${periodo}`,
@@ -185,8 +185,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar, onLogout }) => {
     const [
       resultadoTotalPeriodo,
       resultadoQuantidadePeriodo,
-      resultadoEstoqueBaixo,
-      resultadoEstoqueZerado,
+      resultadoProdutos,
       resultadoCategorias,
       resultadoDiferencasCaixa,
     ] = resultados;
@@ -199,12 +198,27 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar, onLogout }) => {
       setQuantidadeVendasPeriodo(Number(resultadoQuantidadePeriodo.value || 0));
     }
 
-    if (resultadoEstoqueBaixo.status === "fulfilled") {
-      setEstoqueBaixo(resultadoEstoqueBaixo.value || []);
-    }
+    if (resultadoProdutos.status === "fulfilled") {
+      const produtos = Array.isArray(resultadoProdutos.value)
+        ? resultadoProdutos.value
+        : [];
+      const produtosNormalizados = produtos
+        .map((produto) => ({
+          nome: produto.nome,
+          quantidade: Number(produto.quantidade),
+        }))
+        .filter((produto) => Number.isFinite(produto.quantidade));
 
-    if (resultadoEstoqueZerado.status === "fulfilled") {
-      setEstoqueZerado(resultadoEstoqueZerado.value || []);
+      // A tela Produtos considera estoque baixo como quantidade <= 5.
+      setEstoqueBaixo(
+        produtosNormalizados.filter((produto) => produto.quantidade <= 5),
+      );
+      setEstoqueZerado(
+        produtosNormalizados.filter((produto) => produto.quantidade <= 0),
+      );
+    } else {
+      setEstoqueBaixo([]);
+      setEstoqueZerado([]);
     }
 
     if (resultadoCategorias.status === "fulfilled") {
@@ -218,8 +232,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavegar, onLogout }) => {
     const nomesRotas = [
       `/totalVendaPeriodo/${periodo}`,
       `/quantidadeVendasPeriodo/${periodo}`,
-      "/estoqueBaixo",
-      "/produtosEstoqueVazio",
+      "/returnProdutos?busca=",
       `/categoriaMaisVendida/${periodo}`,
       `/diferencaDeCaixa/${periodo}`,
     ];
