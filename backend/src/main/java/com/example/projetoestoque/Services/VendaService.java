@@ -163,6 +163,7 @@ public class VendaService {
             movimentacao.setProduto(produto);
             movimentacao.setQuantidade(item.getQuantidade());
             movimentacao.setMovimentacao(TipoMovimentacao.SAIDA_VENDA);
+            movimentacao.setFormaPagamento(venda.getPagamento());
             this.movimentacaoRepository.save(movimentacao);
 
             ItemVenda itemVenda1 = new ItemVenda(
@@ -285,6 +286,8 @@ public class VendaService {
         return valor.multiply(BigDecimal.valueOf(20)).setScale(0, RoundingMode.HALF_UP).divide(BigDecimal.valueOf(20), 2, RoundingMode.UNNECESSARY);
 
     }
+
+    
 
 }
      
